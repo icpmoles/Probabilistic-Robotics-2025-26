@@ -59,22 +59,22 @@ function transition_probability_matrix = transitionModel(map_, row_from_, col_fr
       #our motion is feasible - compute resulting transition
       switch (control_input_)
         case MOVE_UP 
-          if (translation_rows     == -1 && translation_cols ==  0) transition_probability_matrix(row_to, col_to) = 1.0;
-          % elseif (translation_rows == -1 && translation_cols ==  1) transition_probability_matrix(row_to, col_to) =%TODO;
+          if (translation_rows     == -1 && translation_cols ==  0) transition_probability_matrix(row_to, col_to) = 0.8;
+           % elseif (translation_rows == -1 && translation_cols ==  1) transition_probability_matrix(row_to, col_to) =%TODO;
           % elseif (translation_rows == -1 && translation_cols == -1) transition_probability_matrix(row_to, col_to) =%TODO;
           endif;
         case MOVE_DOWN 
-          if (translation_rows     ==  1 && translation_cols ==  0) transition_probability_matrix(row_to, col_to) = 1.0;
+          if (translation_rows     ==  1 && translation_cols ==  0) transition_probability_matrix(row_to, col_to) = 0.8;
           % elseif (translation_rows ==  1 && translation_cols ==  1) transition_probability_matrix(row_to, col_to) =%TODO;
           % elseif (translation_rows ==  1 && translation_cols == -1) transition_probability_matrix(row_to, col_to) =%TODO;
 		      endif;	
         case MOVE_LEFT
-          if (translation_rows     ==  0 && translation_cols == -1) transition_probability_matrix(row_to, col_to) = 1.0;
-          % elseif (translation_rows ==  1 && translation_cols == -1) transition_probability_matrix(row_to, col_to) =%TODO;
+          if (translation_rows     ==  0 && translation_cols == -1) transition_probability_matrix(row_to, col_to) = 0.8;
+           % elseif (translation_rows ==  1 && translation_cols == -1) transition_probability_matrix(row_to, col_to) =%TODO;
           % elseif (translation_rows == -1 && translation_cols == -1) transition_probability_matrix(row_to, col_to) =%TODO;
           endif;
         case MOVE_RIGHT
-          if (translation_rows     ==  0 && translation_cols ==  1) transition_probability_matrix(row_to, col_to) = 1.0;
+          if (translation_rows     ==  0 && translation_cols ==  1) transition_probability_matrix(row_to, col_to) = 0.8;
           % elseif (translation_rows ==  1 && translation_cols ==  1) transition_probability_matrix(row_to, col_to) =%TODO;
           % elseif (translation_rows == -1 && translation_cols ==  1) transition_probability_matrix(row_to, col_to) =%TODO;
           endif;

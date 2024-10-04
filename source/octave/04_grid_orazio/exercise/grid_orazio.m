@@ -86,9 +86,9 @@ function keyPressed (src_, event_)
 	inverse_normalizer = 0;
 	for row = 1:map_rows
 		for col = 1:map_cols
-			% state_belief(row, col) *= %TODO;
+    	% state_belief(row, col) *= %TODO;
       % inverse_normalizer     += %TODO;
-		endfor
+      		endfor
 	endfor	
 
   #NORMALIZE the belief probabilities to [0, 1]

@@ -21,24 +21,24 @@ function observation_probability = observationModel(map_, row_, col_, observatio
 
   #update probability depending on observations
   if (cell_up_occupied == observations_(1))
-	  % observation_probability *= %TODO; #true positive
-  % else
-	  % observation_probability *= %TODO; #false positive
+	  observation_probability *= 0.8; #true positive
+  else
+	  observation_probability *= 0.2; #false positive
   endif	    
   if (cell_down_occupied == observations_(2))
-	  % observation_probability *= %TODO; #true positive
-  % else
-	  % observation_probability *= %TODO; #false positive
+	  observation_probability *= 0.8; #true positive
+  else
+	  observation_probability *= 0.2; #false positive
   endif
   if (cell_left_occupied == observations_(3))
-	  % observation_probability *= %TODO; #true positive
-  % else
-	  % observation_probability *= %TODO; #false positive
+	  observation_probability *= 0.8; #true positive
+  else
+	  observation_probability *= 0.2; #false positive
   endif	
   if (cell_right_occupied == observations_(4))
-	  % observation_probability *= %TODO; #true positive
-  % else
-	  % observation_probability *= %TODO; #false positive
+	  observation_probability *= 0.8; #true positive
+  else
+	  observation_probability *= 0.2; #false positive
   endif	
 endfunction
 
