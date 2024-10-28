@@ -10,7 +10,7 @@
 % outputs:
 %   observations: with the respective, aka associated, ids
 
-function observations = associateLandmarkIDs(mu, sigma, observations)
+function observations = associateLandmarkIDs(mu, sigma, observations, state_to_id_map)
 	measurements = observations.observation;
 
 	%determine how many landmarks we have seen in this step
