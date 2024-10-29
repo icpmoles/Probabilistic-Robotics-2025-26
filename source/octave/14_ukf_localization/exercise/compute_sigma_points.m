@@ -34,8 +34,8 @@ function [sigmaP, weightsM, weightsC] = compute_sigma_points(mu, sigma)
 
 	%compute the other weights
 	weight_value = #TODO;
-	weightsM(2:end) = repmat(weight_value, num_of_sigma_points-1,1);
-	weightsC(2:end) = weightsM(2:end);
+	weightsM(2:num_of_sigma_points) = repmat(weight_value, num_of_sigma_points-1,1);
+	weightsC(2:num_of_sigma_points) = weightsM(2:num_of_sigma_points);
 
 	% chol extract the Cholesky Decomposition
 	% with the arg "lower" it returns the lower
