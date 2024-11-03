@@ -54,6 +54,9 @@ function [mu, sigma, id_to_state_map, state_to_id_map] = correction(mu, sigma, o
   # mean and the covariance.
   #
   # First of all we are interested in REOBSERVED landmark 
+  z_t = [];
+  h_t = [];
+  C_t = [];
   for i=1:M
   
     #retrieve info about the observed landmark
@@ -75,8 +78,8 @@ function [mu, sigma, id_to_state_map, state_to_id_map] = correction(mu, sigma, o
       id_state = 4+2*(n-1);
 
       #where we see the landmark
-      z_t(end+1,:) = measurement.x_pose; 
-      z_t(end+1,:) = measurement.y_pose;
+      z_t = [z_t; measurement.x_pose]; 
+      z_t = [z_t; measurement.y_pose];
 
       #fetch the position of the landmark in the state (its x and y coordinate)
       landmark_position = mu(id_state:id_state+1,:);
@@ -85,12 +88,12 @@ function [mu, sigma, id_to_state_map, state_to_id_map] = correction(mu, sigma, o
       [measurement_prediction, C_m] = measurement_function(dimension_mu, mu_robot, landmark_position, id_state);
 
       #add prediction to prediction vector
-      h_t(end+1,:) = measurement_prediction(1);
-      h_t(end+1,:) = measurement_prediction(2);
+      h_t = [h_t; measurement_prediction(1)];
+      h_t = [h_t; measurement_prediction(2)];
 
       #add jacobian
-      C_t(end+1,:) = C_m(1,:);
-      C_t(end+1,:) = C_m(2,:);
+      C_t = [C_t; C_m(1,:)];
+      C_t = [C_t; C_m(2,:)];
 
       #increment the counter of observations originating from already known landmarks
       number_of_known_landmarks++;
