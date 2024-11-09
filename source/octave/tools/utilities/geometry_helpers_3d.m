@@ -140,7 +140,7 @@ function J = J_hom(p)
   x=p(1);
   y=p(2);
   iw=1./p(3);
-  iw2=iw**2;
+  iw2=iw^2;
   J = [ iw, 0,  -x*iw2;
         0,  iw, -y*iw2];
 endfunction;
@@ -195,7 +195,7 @@ endfunction
 function J = J_normalize(p)
   n=norm(p);
   in=1./n;
-  in3=in**3;
+  in3=in^3;
   J = eye(size(p,1))*in - in3*p*p';
 endfunction;
 
@@ -218,7 +218,7 @@ function J = J_c2p(p)
   n2 = n2_xy+p(3)^2;
   n = sqrt(n2);
   n_xy = sqrt(n2_xy);
-  n32_xy = n_xy**3;
+  n32_xy = n_xy^3;
   
   J=zeros(3,3);
   J(1,:)=(1/n)*p';
