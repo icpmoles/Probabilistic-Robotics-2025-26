@@ -1,4 +1,6 @@
 source "epipolar.m"
+pkg load statistics
+
 function [P1, P2]=makePointPairs(X, n_points)
   P1=(rand(3,n_points)-0.5)*5;
   P2=X(1:3,1:3)*P1 + repmat(X(1:3,4),1,n_points);
