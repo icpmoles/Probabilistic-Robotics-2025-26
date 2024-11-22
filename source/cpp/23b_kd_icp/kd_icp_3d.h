@@ -1,18 +1,9 @@
 #pragma once
 #include <iostream>
 #include "kd_tree.h"
-
+#include "kd_icp_3d_predicates.h"
 
 namespace kd_icp_3d {
-  using PointType        = Eigen::Vector3f;
-  using KDType           = KDNode_<PointType>;
-  using ContainerType    = KDType::ContainerType;
-  using Scalar           = typename PointType::Scalar;
-  using IsometryType     = Eigen::Transform<Scalar, 3, Eigen::Isometry>;
-  using PerturbationType = Eigen::Matrix<Scalar, 6, 1>;
-  using NodesContainerType = std::vector<const KDType*>;
-  
-  
   struct KD_ICP_3D {
     // inner types
     using JacobianType        = Eigen::Matrix<Scalar, 1, 6>;
@@ -25,6 +16,7 @@ namespace kd_icp_3d {
     Scalar min_normal_cos=cos(25./180.*M_PI);
     Scalar kernel_threshold=0.1;
     Scalar damping=1;
+    int min_points_in_leaf=10;
     int min_good_measurements=10;
   
     //cached variables
@@ -35,20 +27,22 @@ namespace kd_icp_3d {
     const KDType* fixed_tree;
 
     // outputs
-    Scalar chi2;
-    int num_inliers;
-    int num_outliers;
-    int num_misses;
-    IsometryType X; //position: moving in fixed
+    Scalar chi2;        // cost (0 is good)
+    int num_inliers;    // matches in the kernel range
+    int num_outliers;   // matches out if the kernel range but considered for optimization
+    int num_bad;        // matches with a degenerated leaf (in fixed)
+    int num_err_normal; // matches dropped coz normals too different
+    int num_err_fn;     // matches dropped coz error too large
+    IsometryType X;     //position: moving in fixed
 
     void setMoving(const KDType& moving);
     void setFixed(const KDType& fixed);
-    inline  bool errorAndJacobian(Scalar& error,
-                                  Eigen::Matrix<Scalar,1,6>& J,
-                                  const PointType& p_fixed,
-                                  const PointType& n_fixed,
-                                  const PointType& p_moving,
-                                  const PointType& n_moving) const;
+    inline  int errorAndJacobian(Scalar& error,
+                                 Eigen::Matrix<Scalar,1,6>& J,
+                                 const PointType& p_fixed,
+                                 const PointType& n_fixed,
+                                 const PointType& p_moving,
+                                 const PointType& n_moving) const;
     bool oneRound();
   };
 

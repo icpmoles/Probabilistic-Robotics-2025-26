@@ -11,8 +11,7 @@ namespace kd_icp_3d {
   void KD_ICP_3D::setMoving(const KDType& moving) {
     moving_leaves.clear();
     auto output_iterator=std::back_inserter(moving_leaves);
-    moving.getLeaves(output_iterator, true);
-    cerr << "leaves: " << moving_leaves.size() << endl;
+    moving.getNodes(output_iterator, IsGoodLeafPredicate(min_points_in_leaf));
   }
 
   void KD_ICP_3D::setFixed(const KDType& fixed) {
@@ -22,7 +21,11 @@ namespace kd_icp_3d {
   // error function
   // (dq*p_m+dt-p_f).dot(dq*n_m+n_f)
   // the derivative of dq*p, evaluated at dq=0 is -2*skew(p)
-  bool KD_ICP_3D::errorAndJacobian(Scalar& error,
+  // returns
+  //  0: ok
+  // -1: normals too different
+  // -2: error too large
+  int KD_ICP_3D::errorAndJacobian(Scalar& error,
                                    Eigen::Matrix<Scalar,1,6>& J,
                                    const PointType& p_fixed,
                                    const PointType& n_fixed,
@@ -30,16 +33,15 @@ namespace kd_icp_3d {
                                    const PointType& n_moving) const {
     
     if (n_fixed.dot(n_moving)<min_normal_cos) {
-      return false;
+      return -1;
     }
     error=(p_moving-p_fixed).dot(n_moving+n_fixed);
     if (fabs(error>max_error)) {
-      //cerr << "err_fail " << error << endl;
-      return false;
+      return -2;
     }
     J.block<1,3>(0,0)=(n_moving+n_fixed).transpose();
     J.block<1,3>(0,3)=2*(p_moving.cross(n_fixed)-n_moving.cross(p_fixed)).transpose();
-    return true;
+    return 0;
   }
 
   bool KD_ICP_3D::oneRound() {
@@ -47,35 +49,39 @@ namespace kd_icp_3d {
     b.setZero();
     num_inliers=0;
     num_outliers=0;
-    num_misses=0;
+    num_bad=0;
+    num_err_normal=0;
+    num_err_fn=0;
     chi2=0;
+    IsGoodLeafPredicate isGoodLeaf(min_points_in_leaf);
     for (const auto moving_leaf: moving_leaves) {
       
       // compute mean and normal of moving in frame of fixed by applyin X
       auto p_moving=X*moving_leaf->_mean;
-      auto n_moving=X.linear()*moving_leaf->_normal;
+      auto n_moving=X.linear()*moving_leaf->_direction;
 
       // search in the tree a leave matching the query
       const KDType* aux=fixed_tree;
       while (! aux->isLeaf()) {
         aux = aux->whichSide(p_moving) ? aux->_left.get() : aux->_right.get();
       }
-      if (! aux->hasNormal()) {
-        ++num_misses;
+      if (! isGoodLeaf(*aux)) {
+        ++num_bad;
         continue;
       }
       // extract mean and normal (cosmesis)
       const auto& p_fixed=aux->_mean;
-      const auto& n_fixed=aux->_normal;
-      // cerr << "q: " << p_moving.transpose() << " h:" << p_fixed.transpose() << endl;
-      // cerr << "nq: " << n_moving.transpose() << " nh:" << n_fixed.transpose() << endl;
+      const auto& n_fixed=aux->_direction;
 
       // compute error and jacobian
       Scalar e;
       JacobianType J;
-      bool result=errorAndJacobian(e,J, p_fixed, n_fixed, p_moving, n_moving);
-      if (! result) {
-        ++num_misses;
+      int result=errorAndJacobian(e,J, p_fixed, n_fixed, p_moving, n_moving);
+      if (result) {
+        if (result==-1)
+          ++num_err_normal;
+        if (result==-2)
+          ++num_err_fn;
         continue;
       }
 
@@ -103,10 +109,7 @@ namespace kd_icp_3d {
     }
     
     // apply perturbation
-    //cerr << "H:"  << endl << H << endl;
-    //cerr << "b:"  << endl << b.transpose() << endl;
     dx=(H+HessianType::Identity()*damping).ldlt().solve(-b);
-    //cerr << "dx: " << dx.transpose() << endl;
     X=v2t<Scalar>(dx)*X;
     return true;
   }
@@ -116,8 +119,7 @@ namespace kd_icp_3d {
                  const IsometryType& iso) {
     for (const auto l: leaves) {
       os << (iso*l->_mean).transpose() << " "
-         << (iso.linear()*l->_normal).transpose() << " "
-         << (iso.linear()*l->_direction).transpose() << std::endl;
+         << (iso.linear()*l->_direction).transpose() << endl;
     }
   }
 }

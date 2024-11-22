@@ -63,7 +63,7 @@ struct KDNode_{
       cov+=v*v.transpose();
     }
     _mean=accumulator/size();
-    cov *= 1./(size()-1);
+    cov *= 1./(size());
     cov-=_mean*_mean.transpose();
     static Eigen::SelfAdjointEigenSolver<CovarianceType> eig;
     eig.computeDirect(cov);

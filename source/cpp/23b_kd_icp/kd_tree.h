@@ -1,9 +1,13 @@
+#pragma once
 #include <Eigen/Core>
 #include <Eigen/StdVector>
 #include <Eigen/Eigenvalues>
 #include <iostream>
 #include <memory>
 
+/*
+  remassaged class: labels the leaves with a flat surface with its normal (stored in the direction vector)
+ */
 template <typename VectorType_>
 struct KDNode_{
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW
@@ -16,11 +20,9 @@ struct KDNode_{
   using KDNodePtr=std::unique_ptr<KDNode_<VectorType>>;
   ContainerType& _container;
   VectorType _mean;
-  VectorType _direction;
-  VectorType _normal;
+  VectorType _direction; // direction or normal (in case of leaf)
   size_t _idx_start=0, _idx_end=0;
   KDNodePtr _left, _right;
-  bool _has_normal=false;
   
   inline size_t size() const {return _idx_end-_idx_start;}
   
@@ -33,8 +35,21 @@ struct KDNode_{
   }
   
   inline bool hasNormal() const {
-    return _has_normal;
+    return isLeaf() && _direction.squaredNorm()>0;
   }
+  
+  inline VectorType normal() const {
+    if (! isLeaf())
+      throw std::runtime_error("no leaf, no normal");
+    return _direction;
+  }
+
+  inline VectorType direction() const {
+    if (isLeaf())
+      throw std::runtime_error("is leaf, no direction");
+    return _direction;
+  }
+
 
   inline size_t splitRange() const{
     int s=_idx_start;
@@ -51,7 +66,22 @@ struct KDNode_{
     return s;
   }
 
-  void label(Scalar normal_eigenratio){
+  // returns false if it is a leaf
+  // min_points:     if the range is smaller that this number, a degenerated leaf
+  //                 (no normal) is constructed
+  // max_points:     if the range is higher than this number, it becomes an interna
+  //                 node (no leaf is made)
+  // min_eigenvalue: if smaller that this the range is degenerated and a leaf is made
+  //                 regardless the number of points
+  // normal_eigenratio: if the leaf has less than max_points and the ratio between
+  //                 lambda min and lambda max is smaller than this value, cov is flat
+  //                 and the direction vector becomes the normal
+  //                 the normal is reoriented towards the origin
+  
+  inline bool label(const int min_points,
+                    const int max_points,
+                    const Scalar min_eigenvalue,
+                    const Scalar normal_eigenratio) {
     VectorType accumulator=VectorType::Zero();
     using CovarianceType=Eigen::Matrix<Scalar, Dim, Dim>;
     CovarianceType cov=CovarianceType::Zero();
@@ -61,25 +91,51 @@ struct KDNode_{
       cov+=v*v.transpose();
     }
     _mean=accumulator/size();
-    cov *= 1./(size()-1);
+    cov *= 1./(size());
     cov-=_mean*_mean.transpose();
+
+    // too small to make statistics
+    if (size()<min_points) {
+      _direction.setZero();
+      return false;
+    }
+
     static Eigen::SelfAdjointEigenSolver<CovarianceType> eig;
     eig.computeDirect(cov);
-    _direction=eig.eigenvectors().col(Dim-1);
-    _normal=eig.eigenvectors().col(0);
-    // canonize directions based on viewpoint
-    if (_mean.dot(_normal)>0) {
-      _direction=-_direction;
-      _normal=-_normal;
+    
+    // if too many points we split further
+    if (size()>=max_points) {
+      _direction=eig.eigenvectors().col(Dim-1);
+      return true;
     }
-    if (eig.eigenvalues()(Dim-1)<=1e-9) {
-      _has_normal=false;
+
+    // could be a leaf, we check for the flatness
+    const Scalar lambda_max=eig.eigenvalues()(Dim-1);
+    const Scalar lambda_min=eig.eigenvalues()(0);
+
+    // degenerated leaf (tempted to blast)
+    if (lambda_max<min_eigenvalue) {
+      _direction.setZero();
+      return false;
+    }
+    
+    const Scalar eigenratio=lambda_min/lambda_max;
+    if (eigenratio<normal_eigenratio) {
+      // is flat make it a proper leaf
+      _direction=eig.eigenvectors().col(0);
+      if (_mean.dot(_direction)>0)
+        _direction=-_direction;
+      return false;
     } else {
-      _has_normal = (eig.eigenvalues()(0)/eig.eigenvalues()(Dim-1)) < normal_eigenratio;
+      _direction=eig.eigenvectors().col(Dim-1);
+      return true;
     }
   }
 
-  KDNode_(ContainerType& cont, size_t start_range, size_t end_range, float normal_eigenratio, int min_points=10):
+  KDNode_(ContainerType& cont,
+          size_t start_range, size_t end_range,
+          int min_points, int max_points,
+          float min_eigenvalue, float normal_eigenratio):
     _container(cont),
     _left(nullptr),
     _right(nullptr)
@@ -87,19 +143,23 @@ struct KDNode_{
     using namespace std;
     _idx_start=start_range;
     _idx_end=end_range;
-    label(normal_eigenratio);
-    if (size()<=min_points) {
-      //cerr << this << " is_leaf " << size() <<endl;
+    if (! label(min_points, max_points, min_eigenvalue, normal_eigenratio))
       return;
-    }
     auto middle=splitRange();
-    // cerr << this << " idx_start: " << _idx_start << " _idx_end: " << _idx_end << " _middle: " << middle << endl;
-    _left.reset(new KDNode(_container, _idx_start, middle, normal_eigenratio, min_points));
-    _right.reset(new KDNode(_container, middle, _idx_end, normal_eigenratio, min_points));
+    _left.reset(new KDNode(_container,
+                           _idx_start, middle,
+                           min_points, max_points,
+                           min_eigenvalue, normal_eigenratio)
+                );
+    _right.reset(new KDNode(_container,
+                            middle, _idx_end,
+                            min_points, max_points,
+                            min_eigenvalue, normal_eigenratio)
+                 );
   }
   
-  KDNode_(ContainerType& c, float normal_eigenratio=1e-2, int min_points=10):
-    KDNode_(c, 0, c.size(), normal_eigenratio, min_points) {}
+  KDNode_(ContainerType& c, int min_points=5, int max_points=10, float min_eigenvalue=1e-3, float normal_eigenratio=1e-2):
+    KDNode_(c, 0, c.size(), min_points, max_points, min_eigenvalue, normal_eigenratio) {}
   
   inline size_t searchFast(const VectorType& v) const {
     const KDNode* aux=this;
@@ -118,24 +178,34 @@ struct KDNode_{
     return min_idx;
   }
 
-  size_t numNodes() const {
-    return 1+
-      (_left?_left->numNodes():0)+
-      (_right?_right->numNodes():0);
-  }
-
-  template <typename OutputIterator_>
-  OutputIterator_& getLeaves(OutputIterator_ &dest, bool with_normal) const {
-    if (isLeaf()){
-      if (! with_normal || hasNormal())
-      *dest=this;
-      ++dest;
-      return dest;
+  template <typename PredicateType_>
+  size_t countNodes(const PredicateType_& predicate) const {
+    int count=0;
+    if (predicate(*this)){
+      count=1;
     }
     if (_left)
-      _left->getLeaves(dest, with_normal);
+      count += _left->countNodes(predicate);
     if (_right)
-      _right->getLeaves(dest, with_normal);
+      count += _right->countNodes(predicate);
+    return count;
+  }
+
+  inline size_t numNodes() const {
+    return countNodes([&](const KDNode&)->size_t {return 1;});
+  }
+  
+
+  template <typename OutputIterator_, typename PredicateType_>
+  OutputIterator_& getNodes(OutputIterator_ &dest, const PredicateType_& predicate) const {
+    if (predicate(*this)){
+      *dest=this;
+      ++dest;
+    }
+    if (_left)
+      _left->getNodes(dest, predicate);
+    if (_right)
+      _right->getNodes(dest, predicate);
     return dest;
   }
       
