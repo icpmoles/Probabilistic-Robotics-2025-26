@@ -1,53 +1,78 @@
 #pragma once
-#include <iostream>
 #include "kd_tree.h"
-#include "kd_icp_3d_predicates.h"
+#include <Eigen/Geometry>
+#include <iostream>
+#include "kd_icp_.h"
 
-namespace kd_icp_3d {
-  struct KD_ICP_3D {
-    // inner types
-    using JacobianType        = Eigen::Matrix<Scalar, 1, 6>;
-    using HessianType         = Eigen::Matrix<Scalar, 6, 6>;
-    using CoefficientType     = Eigen::Matrix<Scalar, 6, 1>;
-    using NodesContainerType = std::vector<const KDType*>;
-  
-    //parameters
-    Scalar max_error=10;
-    Scalar min_normal_cos=cos(25./180.*M_PI);
-    Scalar kernel_threshold=0.1;
-    Scalar damping=1;
-    int min_points_in_leaf=10;
-    int min_good_measurements=10;
-  
-    //cached variables
-    HessianType H;
-    CoefficientType b;
-    CoefficientType dx;
-    NodesContainerType moving_leaves;
-    const KDType* fixed_tree;
+struct KD_ICP_3D_Traits {
+  using PointType        = Eigen::Vector3f;
+  using KDType           = KDNode_<PointType>;
+  using ContainerType    = KDType::ContainerType;
+  using Scalar           = typename PointType::Scalar;
+  using IsometryType     = Eigen::Transform<Scalar, 3, Eigen::Isometry>;
+  using PerturbationType = Eigen::Matrix<Scalar, 6, 1>;
+  using NodesContainerType = std::vector<const KDType*>;
+  using JacobianType        = Eigen::Matrix<Scalar, 1, 6>;
+  using HessianType         = Eigen::Matrix<Scalar, 6, 6>;
+  using CoefficientType     = Eigen::Matrix<Scalar, 6, 1>;
 
-    // outputs
-    Scalar chi2;        // cost (0 is good)
-    int num_inliers;    // matches in the kernel range
-    int num_outliers;   // matches out if the kernel range but considered for optimization
-    int num_bad;        // matches with a degenerated leaf (in fixed)
-    int num_err_normal; // matches dropped coz normals too different
-    int num_err_fn;     // matches dropped coz error too large
-    IsometryType X;     //position: moving in fixed
+  // parameters
+  Scalar max_error=10;
+  Scalar min_normal_cos=cos(25./180.*M_PI);
 
-    void setMoving(const KDType& moving);
-    void setFixed(const KDType& fixed);
-    inline  int errorAndJacobian(Scalar& error,
-                                 Eigen::Matrix<Scalar,1,6>& J,
-                                 const PointType& p_fixed,
-                                 const PointType& n_fixed,
-                                 const PointType& p_moving,
-                                 const PointType& n_moving) const;
-    bool oneRound();
-  };
+  static inline Eigen::Transform<Scalar, 3, Eigen::Isometry> v2t(const Eigen::Matrix<Scalar, 6, 1>& dx) {
+    Scalar qx=dx(3);
+    Scalar qy=dx(4);
+    Scalar qz=dx(5);
+    Scalar qw=1;
+    Scalar q_norm2=qx*qx+qy*qy+qz*qz;
+    if (q_norm2<0){
+      qx=qy=qz=0;
+      qw=1;
+    } else if(q_norm2>1) {
+      Scalar q_norm=sqrt(q_norm2);
+      qx/=q_norm;
+      qy/=q_norm; 
+      qz/=q_norm;
+      qw=0;
+    } else {
+      qw=sqrt(1-q_norm2);
+    }
+    const Eigen::Quaternion<Scalar> dq(qw, qx, qy, qz);
+    Eigen::Transform<Scalar, 3, Eigen::Isometry> dX=Eigen::Isometry3f::Identity();
+    dX.linear()=dq.toRotationMatrix();
+    dX.translation()=dx.template head<3>();
+    return dX;
+  }
 
-  void dumpNodes(std::ostream& os,
-                 const NodesContainerType& leaves,
-                 const IsometryType& iso=IsometryType::Identity());
-}
+  // error function
+  // (dq*p_m+dt-p_f).dot(dq*n_m+n_f)
+  // the derivative of dq*p, evaluated at dq=0 is -2*skew(p)
+  // returns
+  //  0: ok
+  // -1: normals too different
+  // -2: error too large
+
+  inline int errorAndJacobian(Scalar& error,
+                              JacobianType& J,
+                              const PointType& p_fixed,
+                              const PointType& n_fixed,
+                              const PointType& p_moving,
+                              const PointType& n_moving) const {
+    
+    if (n_fixed.dot(n_moving)<min_normal_cos) {
+      return -1;
+    }
+    error=(p_moving-p_fixed).dot(n_moving+n_fixed);
+    if (fabs(error>max_error)) {
+      return -2;
+    }
+    J.block<1,3>(0,0)=(n_moving+n_fixed).transpose();
+    J.block<1,3>(0,3)=2*(p_moving.cross(n_fixed)-n_moving.cross(p_fixed)).transpose();
+    return 0;
+  }
+
+};
+
+using KD_ICP_3D=KD_ICP_<KD_ICP_3D_Traits>;
 
