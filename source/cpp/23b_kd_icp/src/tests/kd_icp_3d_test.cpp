@@ -1,11 +1,11 @@
 #include <iostream>
 #include <sys/time.h>
 #include <fstream>
-#include "kd_icp_2d.cpp"
+#include "3d/kd_icp_3d.h"
 
 using namespace std;
 
-using TraitsType          = KD_ICP_2D_Traits;
+using TraitsType          = KD_ICP_3D_Traits;
 using PointType           = typename TraitsType::PointType;
 using KDType              = typename TraitsType::KDType;
 using ContainerType       = typename TraitsType::ContainerType;
@@ -21,11 +21,11 @@ double getTime() {
 }
 
 
-void addLine(ContainerType& dest,
-             Scalar resolution,
-             Scalar width,
-             IsometryType origin) {
-  size_t num_points=width/resolution;
+void addSquare(ContainerType& dest,
+                Scalar resolution,
+                Scalar width,
+                IsometryType origin) {
+  size_t num_points=(width*width)/(resolution*resolution);
   size_t k=dest.size();
   dest.resize(dest.size()+num_points);
   for (;k<dest.size();++k) {
@@ -38,15 +38,16 @@ void addLine(ContainerType& dest,
 void generateScene(ContainerType& dest,
                    Scalar range,
                    Scalar resolution,
-                   int num_lines) {
-  for (int i=0; i<num_lines; ++i){
-    Scalar line_span=range*0.3;
+                   int num_planes) {
+  for (int i=0; i<num_planes; ++i){
+    Scalar plane_side=range*0.3;
     PerturbationType pert=PerturbationType::Random();
-    pert.head<2>()*=range;
-    pert(2)*=M_PI;
+    pert.head<3>()*=range;
+    pert.tail<3>().normalize();
+    pert.tail<3>()*=drand48();
     IsometryType iso=TraitsType::v2t(pert);
     //cerr << "iso: " << endl << iso.matrix() << endl;
-    addLine(dest, resolution, plane_side, iso);
+    addSquare(dest, resolution, plane_side, iso);
   }
 }
 
@@ -54,7 +55,7 @@ void dumpGnuplot(const NodesContainerType& fixed,
                  const NodesContainerType& moving,
                  const IsometryType& X) {
   cout << "set view equal xyz" << endl;
-  cout << "plot '-' with vectors title \"fixed\", '-' with vectors title \"moving\"" << endl;
+  cout << "splot '-' with vectors title \"fixed\", '-' with vectors title \"moving\"" << endl;
   dumpNodes<NodesContainerType, TraitsType::IsometryType>(cout, fixed);
   cout << "e" << endl;
   dumpNodes<NodesContainerType, TraitsType::IsometryType>(cout, moving, X);
@@ -70,15 +71,16 @@ int main(int argc, char** argv) {
     cerr << "usage: " << argv[0] << " -gnu | gnuplot" << endl;
     cerr << "or nothing if you want to see it Scalaring" << endl;
   }
-  size_t n_lines=8;
+  size_t n_planes=8;
   Scalar resolution=0.1;
   Scalar range=20.f;
+  Scalar plane_width=5.f;
   ContainerType fixed_container;
   int min_points=10;
   
   cerr << "generate samples (fixed)" << endl;
   double t_start=getTime();
-  generateScene(fixed_container, range, resolution, n_lines);
+  generateScene(fixed_container, range, resolution, n_planes);
   cerr << "num_points: " << fixed_container.size() << endl;
   cerr << "time: " << getTime()-t_start << endl;
   
@@ -92,7 +94,7 @@ int main(int argc, char** argv) {
   cerr << "good_leaves: " << fixed_tree.countNodes(IsGoodLeafPredicate<KDType>(min_points))<< endl;
 
   PerturbationType x_gt;
-  x_gt << 1, 2, 0.3;
+  x_gt << 1, 2, 1, 0.0, 0.3, 0.1;
   //x_gt.setZero();
   
   IsometryType X_gt=TraitsType::v2t(x_gt);
@@ -113,7 +115,7 @@ int main(int argc, char** argv) {
   cerr << "good_leaves: " << moving_tree.countNodes(IsGoodLeafPredicate<KDType>(min_points))<< endl;
 
   // instantiate icp;
-  KD_ICP_2D icp;
+  KD_ICP_3D icp;
   icp.setFixed(fixed_tree);
   icp.setMoving(moving_tree);
   icp.X.setIdentity();

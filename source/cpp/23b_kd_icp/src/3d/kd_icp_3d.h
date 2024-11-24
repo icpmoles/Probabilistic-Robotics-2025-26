@@ -1,8 +1,8 @@
 #pragma once
-#include "kd_tree.h"
 #include <Eigen/Geometry>
 #include <iostream>
-#include "kd_icp_.h"
+#include "kd_tree/kd_tree.h"
+#include "kd_icp/kd_icp_.h"
 
 struct KD_ICP_3D_Traits {
   using PointType        = Eigen::Vector3f;
@@ -75,4 +75,3 @@ struct KD_ICP_3D_Traits {
 };
 
 using KD_ICP_3D=KD_ICP_<KD_ICP_3D_Traits>;
-

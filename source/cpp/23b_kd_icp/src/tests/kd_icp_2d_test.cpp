@@ -1,7 +1,7 @@
 #include <iostream>
 #include <sys/time.h>
 #include <fstream>
-#include "kd_icp_2d.cpp"
+#include "2d/kd_icp_2d.h"
 
 using namespace std;
 

@@ -1,8 +1,8 @@
 #pragma once
-#include "kd_tree.h"
 #include <Eigen/Geometry>
 #include <iostream>
-#include "kd_icp_.h"
+#include "kd_tree/kd_tree.h"
+#include "kd_icp/kd_icp_.h"
 
 struct KD_ICP_2D_Traits {
   using PointType        = Eigen::Vector2f;
