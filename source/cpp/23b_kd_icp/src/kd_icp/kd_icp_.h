@@ -7,14 +7,16 @@ template <typename TraitsType_>
 struct KD_ICP_: public TraitsType_ {
   // inner types
   using TraitsType=TraitsType_;
-
+  using KDTreeType          = typename TraitsType::KDTreeType;
   using PointType           = typename TraitsType::PointType;
-  using KDType              = typename TraitsType::KDType;
-  using ContainerType       = typename TraitsType::ContainerType;
+  using KDNodeType          = typename TraitsType::KDNodeType;
+  using PointsVectorType    = typename TraitsType::PointsVectorType;
+  using NodesVectorType     = typename TraitsType::NodesVectorType;
   using Scalar              = typename TraitsType::Scalar;
+  
   using IsometryType        = typename TraitsType::IsometryType;
   using PerturbationType    = typename TraitsType::PerturbationType;
-  using NodesContainerType  = typename TraitsType::NodesContainerType;
+  using NodesPtrContainerType  = typename TraitsType::NodesPtrContainerType;
   using JacobianType        = typename TraitsType::JacobianType;
   using HessianType         = typename TraitsType::HessianType;
   using CoefficientType     = typename TraitsType::CoefficientType;
@@ -30,8 +32,9 @@ struct KD_ICP_: public TraitsType_ {
   HessianType H;
   CoefficientType b;
   CoefficientType dx;
-  NodesContainerType moving_leaves;
-  const KDType* fixed_tree;
+  std::vector<size_t> moving_leaves_indices;
+  const KDTreeType* fixed_tree=0;
+  const KDTreeType* moving_tree=0;
 
   // outputs
   Scalar chi2;        // cost (0 is good)
@@ -42,13 +45,13 @@ struct KD_ICP_: public TraitsType_ {
   int num_err_fn;     // matches dropped coz error too large
   IsometryType X;     //position: moving in fixed
 
-  void setMoving(const KDType& moving);
-  void setFixed(const KDType& fixed);
+  void setMoving(const KDTreeType& moving);
+  void setFixed(const KDTreeType& fixed);
   bool oneRound();
-};
 
-template <typename NodesContainerType, typename IsometryType>
-void dumpNodes(std::ostream& os,
-               const NodesContainerType& leaves,
-               const IsometryType& iso=IsometryType::Identity());
+  static void dumpSelectedNodes(std::ostream& os,
+                                const KDTreeType& tree,
+                                const std::vector<size_t>& selection,
+                                const IsometryType& iso=IsometryType::Identity());
+};
 

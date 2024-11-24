@@ -6,19 +6,19 @@
 using namespace std;
 
 template <typename TraitsType_>
-void KD_ICP_<TraitsType_>::setMoving(const typename TraitsType_::KDType& moving) {
-  moving_leaves.clear();
-  auto output_iterator=std::back_inserter(moving_leaves);
-  moving.getNodes(output_iterator, IsGoodLeafPredicate<KDType>(min_points_in_leaf));
+void KD_ICP_<TraitsType_>::setMoving(const typename TraitsType_::KDTreeType& moving) {
+  moving_tree=&moving;
+  moving_tree->selectNodeIndices(moving_leaves_indices, IsGoodLeafPredicate<KDNodeType>(min_points_in_leaf));
 }
 
 template <typename TraitsType_>
-void KD_ICP_<TraitsType_>::setFixed(const KDType& fixed) {
+void KD_ICP_<TraitsType_>::setFixed(const KDTreeType& fixed) {
   fixed_tree=&fixed;
 }
 
 template <typename TraitsType_>
 bool KD_ICP_<TraitsType_>::oneRound() {
+  using namespace std;
   H.setZero();
   b.setZero();
   num_inliers=0;
@@ -27,25 +27,27 @@ bool KD_ICP_<TraitsType_>::oneRound() {
   num_err_normal=0;
   num_err_fn=0;
   chi2=0;
-  IsGoodLeafPredicate<KDType> isGoodLeaf(min_points_in_leaf);
-  for (const auto moving_leaf: moving_leaves) {
-      
+  IsGoodLeafPredicate<KDNodeType> isGoodLeaf(min_points_in_leaf);
+  for (const auto moving_leaf_idx: moving_leaves_indices) {
+    const auto& moving_leaf=moving_tree->_nodes[moving_leaf_idx];
     // compute mean and normal of moving in frame of fixed by applyin X
-    auto p_moving=X*moving_leaf->_mean;
-    auto n_moving=X.linear()*moving_leaf->_direction;
+    auto p_moving=X*moving_leaf._mean;
+    auto n_moving=X.linear()*moving_leaf._direction;
 
     // search in the tree a leave matching the query
-    const KDType* aux=fixed_tree;
-    while (! aux->isLeaf()) {
-      aux = aux->whichSide(p_moving) ? aux->_left.get() : aux->_right.get();
+    int aux_idx=0;
+    while (! fixed_tree->_nodes[aux_idx].isLeaf()) {
+      const auto& aux=fixed_tree->_nodes[aux_idx];
+      aux_idx = aux.whichSide(p_moving) ? aux._idx_left : aux._idx_right;
     }
-    if (! isGoodLeaf(*aux)) {
+    const auto& aux=fixed_tree->_nodes[aux_idx];
+    if (! isGoodLeaf(aux)) {
       ++num_bad;
       continue;
     }
     // extract mean and normal (cosmesis)
-    const auto& p_fixed=aux->_mean;
-    const auto& n_fixed=aux->_direction;
+    const auto& p_fixed=aux._mean;
+    const auto& n_fixed=aux._direction;
 
     // compute error and jacobian
     Scalar e;
@@ -89,12 +91,14 @@ bool KD_ICP_<TraitsType_>::oneRound() {
 }
 
 
-template <typename NodesContainerType, typename IsometryType>
-void dumpNodes(std::ostream& os,
-               const NodesContainerType& leaves,
-               const IsometryType& iso) {
-  for (const auto l: leaves) {
-    os << (iso*l->_mean).transpose() << " "
-       << (iso.linear()*l->_direction).transpose() << std::endl;
+template <typename TraitsType_>
+void KD_ICP_<TraitsType_>::dumpSelectedNodes(std::ostream& os,
+                                             const KDTreeType& tree,
+                                             const std::vector<size_t>& selection,
+                                             const IsometryType& iso) {
+  for (const auto s: selection) {
+    const auto& l=tree._nodes[s];
+    os << (iso*l._mean).transpose() << " "
+       << (iso.linear()*l._direction).transpose() << std::endl;
   }
 }

@@ -1,6 +1,6 @@
 add_executable(kd_icp_2d_test kd_icp_2d_test.cpp)
-target_link_libraries(kd_icp_2d_test kd_icp_2d_library)
+target_link_libraries(kd_icp_2d_test kd_icp_2d_library kd_tree_library)
 
 add_executable(kd_icp_3d_test kd_icp_3d_test.cpp)
-target_link_libraries(kd_icp_3d_test kd_icp_3d_library)
+target_link_libraries(kd_icp_3d_test kd_icp_3d_library kd_tree_library)
 

@@ -6,13 +6,15 @@
 using namespace std;
 
 using TraitsType          = KD_ICP_3D_Traits;
-using PointType           = typename TraitsType::PointType;
-using KDType              = typename TraitsType::KDType;
-using ContainerType       = typename TraitsType::ContainerType;
-using Scalar              = typename TraitsType::Scalar;
-using IsometryType        = typename TraitsType::IsometryType;
-using PerturbationType    = typename TraitsType::PerturbationType;
-using NodesContainerType  = typename TraitsType::NodesContainerType;
+using PointType              = typename TraitsType::PointType;
+using KDTreeType             = typename TraitsType::KDTreeType;
+using KDNodeType             = typename TraitsType::KDNodeType;
+using PointsVectorType       = typename TraitsType::PointsVectorType;
+using NodesVectorType        = typename TraitsType::NodesVectorType;
+using Scalar                 = typename TraitsType::Scalar;
+using IsometryType           = typename TraitsType::IsometryType;
+using PerturbationType       = typename TraitsType::PerturbationType;
+using NodesPtrContainerType  = typename TraitsType::NodesPtrContainerType;
 
 double getTime() {
   struct timeval tv;
@@ -21,10 +23,10 @@ double getTime() {
 }
 
 
-void addSquare(ContainerType& dest,
-                Scalar resolution,
-                Scalar width,
-                IsometryType origin) {
+void addSquare(PointsVectorType& dest,
+               Scalar resolution,
+               Scalar width,
+               IsometryType origin) {
   size_t num_points=(width*width)/(resolution*resolution);
   size_t k=dest.size();
   dest.resize(dest.size()+num_points);
@@ -35,7 +37,7 @@ void addSquare(ContainerType& dest,
   }
 }
 
-void generateScene(ContainerType& dest,
+void generateScene(PointsVectorType& dest,
                    Scalar range,
                    Scalar resolution,
                    int num_planes) {
@@ -51,18 +53,20 @@ void generateScene(ContainerType& dest,
   }
 }
 
-void dumpGnuplot(const NodesContainerType& fixed,
-                 const NodesContainerType& moving,
+void dumpGnuplot(const KDTreeType& fixed,
+                 const std::vector<size_t> fixed_good_leaves,
+                 const KDTreeType& moving,
+                 const std::vector<size_t> moving_good_leaves,
                  const IsometryType& X) {
   cout << "set view equal xyz" << endl;
   cout << "splot '-' with vectors title \"fixed\", '-' with vectors title \"moving\"" << endl;
-  dumpNodes<NodesContainerType, TraitsType::IsometryType>(cout, fixed);
+  KD_ICP_3D::dumpSelectedNodes(cout, fixed, fixed_good_leaves);
   cout << "e" << endl;
-  dumpNodes<NodesContainerType, TraitsType::IsometryType>(cout, moving, X);
+  KD_ICP_3D::dumpSelectedNodes(cout, moving, moving_good_leaves, X);
   cout << "e" << endl;
   cout << endl;
 }
-                 
+
 
 int main(int argc, char** argv) {
   using namespace std;
@@ -75,7 +79,7 @@ int main(int argc, char** argv) {
   Scalar resolution=0.1;
   Scalar range=20.f;
   Scalar plane_width=5.f;
-  ContainerType fixed_container;
+  PointsVectorType fixed_container;
   int min_points=10;
   
   cerr << "generate samples (fixed)" << endl;
@@ -86,12 +90,12 @@ int main(int argc, char** argv) {
   
   cerr << "build_tree (fixed)" << endl;
   t_start=getTime();
-  KDType fixed_tree(fixed_container);
+  KDTreeType fixed_tree(fixed_container);
   cerr << "time: " << getTime()-t_start << endl;
   cerr << "num_nodes: " << fixed_tree.numNodes() << endl;
-  cerr << "num_leaves: " << fixed_tree.countNodes(IsLeafPredicate<KDType>()) << endl;
-  cerr << "bad_leaves: " << fixed_tree.countNodes(IsBadLeafPredicate<KDType>(min_points)) << endl;
-  cerr << "good_leaves: " << fixed_tree.countNodes(IsGoodLeafPredicate<KDType>(min_points))<< endl;
+  cerr << "num_leaves: " << fixed_tree.countNodes(IsLeafPredicate<KDNodeType>()) << endl;
+  cerr << "bad_leaves: " << fixed_tree.countNodes(IsBadLeafPredicate<KDNodeType>(min_points)) << endl;
+  cerr << "good_leaves: " << fixed_tree.countNodes(IsGoodLeafPredicate<KDNodeType>(min_points))<< endl;
 
   PerturbationType x_gt;
   x_gt << 1, 2, 1, 0.0, 0.3, 0.1;
@@ -100,19 +104,19 @@ int main(int argc, char** argv) {
   IsometryType X_gt=TraitsType::v2t(x_gt);
   IsometryType inv_X_gt=X_gt.inverse();
   
-  ContainerType moving_container=fixed_container;
+  PointsVectorType moving_container=fixed_container;
   for (auto& p: moving_container) {
     p=inv_X_gt*p;
   }
   cerr << "transform[gt]: " << endl << X_gt.matrix() << endl;
   cerr << "build_tree (moving)" << endl;
   t_start=getTime();
-  KDType moving_tree(moving_container);
+  KDTreeType moving_tree(moving_container);
   cerr << "time: " << getTime()-t_start << endl;
   cerr << "num_nodes: " << moving_tree.numNodes() << endl;
-  cerr << "num_leaves: " << moving_tree.countNodes(IsLeafPredicate<KDType>()) << endl;
-  cerr << "bad_leaves: " << moving_tree.countNodes(IsBadLeafPredicate<KDType>(min_points)) << endl;
-  cerr << "good_leaves: " << moving_tree.countNodes(IsGoodLeafPredicate<KDType>(min_points))<< endl;
+  cerr << "num_leaves: " << moving_tree.countNodes(IsLeafPredicate<KDNodeType>()) << endl;
+  cerr << "bad_leaves: " << moving_tree.countNodes(IsBadLeafPredicate<KDNodeType>(min_points)) << endl;
+  cerr << "good_leaves: " << moving_tree.countNodes(IsGoodLeafPredicate<KDNodeType>(min_points))<< endl;
 
   // instantiate icp;
   KD_ICP_3D icp;
@@ -120,11 +124,10 @@ int main(int argc, char** argv) {
   icp.setMoving(moving_tree);
   icp.X.setIdentity();
   int iteration_num=0;
-  NodesContainerType fixed_nodes;
-  auto output_iterator=std::back_inserter(fixed_nodes);
-  fixed_tree.getNodes(output_iterator,   IsGoodLeafPredicate<KDType>(icp.min_points_in_leaf));
+    std::vector<size_t> fixed_good_leaves;
+  fixed_tree.selectNodeIndices(fixed_good_leaves, IsGoodLeafPredicate<KDNodeType>(icp.min_points_in_leaf));
   if (dump_gnuplot)
-    dumpGnuplot(fixed_nodes, icp.moving_leaves, icp.X);
+    dumpGnuplot(fixed_tree, fixed_good_leaves, moving_tree, icp.moving_leaves_indices, icp.X);
   while (1) {
     char c;
     cin >> c;
@@ -144,7 +147,7 @@ int main(int argc, char** argv) {
          << " efn:  " << icp.num_err_fn
          << " del: " << (icp.X.matrix()-X_gt.matrix()).norm() << endl;
     if (dump_gnuplot)
-      dumpGnuplot(fixed_nodes, icp.moving_leaves, icp.X);
+      dumpGnuplot(fixed_tree, fixed_good_leaves, moving_tree, icp.moving_leaves_indices, icp.X);
     cerr << "press a key" << endl;
   }
 }

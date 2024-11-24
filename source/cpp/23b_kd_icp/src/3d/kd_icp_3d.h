@@ -5,13 +5,16 @@
 #include "kd_icp/kd_icp_.h"
 
 struct KD_ICP_3D_Traits {
-  using PointType        = Eigen::Vector3f;
-  using KDType           = KDNode_<PointType>;
-  using ContainerType    = KDType::ContainerType;
-  using Scalar           = typename PointType::Scalar;
+  using PointType              = Eigen::Vector3f;
+  using KDTreeType             = KDTree_<PointType>;
+  using KDNodeType             = typename KDTreeType::KDNode;
+  using NodesVectorType        = typename KDTreeType::NodesVectorType;
+  using PointsVectorType       = typename KDTreeType::PointsVectorType;
+  using Scalar                 = typename PointType::Scalar;
+ 
   using IsometryType     = Eigen::Transform<Scalar, 3, Eigen::Isometry>;
   using PerturbationType = Eigen::Matrix<Scalar, 6, 1>;
-  using NodesContainerType = std::vector<const KDType*>;
+  using NodesPtrContainerType = std::vector<const KDNodeType*>;
   using JacobianType        = Eigen::Matrix<Scalar, 1, 6>;
   using HessianType         = Eigen::Matrix<Scalar, 6, 6>;
   using CoefficientType     = Eigen::Matrix<Scalar, 6, 1>;
@@ -58,19 +61,7 @@ struct KD_ICP_3D_Traits {
                               const PointType& p_fixed,
                               const PointType& n_fixed,
                               const PointType& p_moving,
-                              const PointType& n_moving) const {
-    
-    if (n_fixed.dot(n_moving)<min_normal_cos) {
-      return -1;
-    }
-    error=(p_moving-p_fixed).dot(n_moving+n_fixed);
-    if (fabs(error>max_error)) {
-      return -2;
-    }
-    J.block<1,3>(0,0)=(n_moving+n_fixed).transpose();
-    J.block<1,3>(0,3)=2*(p_moving.cross(n_fixed)-n_moving.cross(p_fixed)).transpose();
-    return 0;
-  }
+                              const PointType& n_moving) const;
 
 };
 
