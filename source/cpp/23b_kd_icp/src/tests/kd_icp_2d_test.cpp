@@ -51,8 +51,8 @@ void generateScene(PointsVectorType& dest,
   }
 }
 
-void dumpGnuplot(const std::vector<KDNodeType*> fixed_good_leaves,
-                 const std::vector<KDNodeType*> moving_good_leaves,
+void dumpGnuplot(const std::vector<KDNodeType> fixed_good_leaves,
+                 const std::vector<KDNodeType> moving_good_leaves,
                  const IsometryType& X) {
   cout << "set size ratio -1" << endl;
   cout << "plot '-' with vectors title \"fixed\", '-' with vectors title \"moving\"" << endl;
@@ -119,7 +119,7 @@ int main(int argc, char** argv) {
   icp.setMoving(moving_tree);
   icp.X.setIdentity();
   int iteration_num=0;
-  std::vector<KDNodeType*> fixed_good_leaves;
+  std::vector<KDNodeType> fixed_good_leaves;
   fixed_tree.selectNodes(fixed_good_leaves, IsGoodLeafPredicate<KDNodeType>(icp.min_points_in_leaf));
   if (dump_gnuplot)
     dumpGnuplot(fixed_good_leaves, icp.moving_leaves_storage, icp.X);

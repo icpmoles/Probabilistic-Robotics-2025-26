@@ -30,20 +30,20 @@ bool KD_ICP_CPU_<TraitsType_>::oneRound() {
   this->num_err_fn=0;
   this->chi2=0;
   IsGoodLeafPredicate<KDNodeType> isGoodLeaf(this->min_points_in_leaf);
-  for (const KDNodeType* const* mov=this->moving_leaves;
+  for (const KDNodeType* mov=this->moving_leaves;
        mov<this->moving_leaves+this->num_moving_leaves; ++mov) {
-    const auto& moving_leaf=**mov;
+    const auto& moving_leaf=*mov;
     // compute mean and normal of moving in frame of fixed by applyin X
     auto p_moving=this->X*moving_leaf._mean;
     auto n_moving=this->X.linear()*moving_leaf._direction;
 
     // search in the tree a leave matching the query
     int aux_idx=0;
-    while (! this->fixed_tree->_nodes[aux_idx].isLeaf()) {
-      const auto& aux=this->fixed_tree->_nodes[aux_idx];
+    while (! this->fixed_tree->_nodes_ptr[aux_idx].isLeaf()) {
+      const auto& aux=this->fixed_tree->_nodes_ptr[aux_idx];
       aux_idx = aux.whichSide(p_moving) ? aux._idx_left : aux._idx_right;
     }
-    const auto& aux=this->fixed_tree->_nodes[aux_idx];
+    const auto& aux=this->fixed_tree->_nodes_ptr[aux_idx];
     if (! isGoodLeaf(aux)) {
       ++this->num_bad;
       continue;

@@ -41,13 +41,13 @@ struct KD_ICP_: public TraitsType_ {
   HessianType H;
   CoefficientType b;
   CoefficientType dx;
-  KDNodeType** moving_leaves=0;
+  KDNodeType* moving_leaves=0;
   size_t      num_moving_leaves=0;
   const KDTreeType* fixed_tree=0;
   const KDTreeType* moving_tree=0;
 
   static void dumpNodes(std::ostream& os,
-                        const KDNodeType*const* nodes,
+                        const KDNodeType* nodes,
                         size_t num_nodes,
                         const IsometryType& iso=IsometryType::Identity());
 

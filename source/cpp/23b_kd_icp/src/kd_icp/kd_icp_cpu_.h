@@ -17,13 +17,13 @@ struct KD_ICP_CPU_: public KD_ICP_<TraitsType_> {
   using HessianType         = typename TraitsType::HessianType;
   using CoefficientType     = typename TraitsType::CoefficientType;
 
-  std::vector<KDNodeType*> moving_leaves_storage;
+  std::vector<KDNodeType> moving_leaves_storage;
   void setMoving(const KDTreeType& moving);
   void setFixed(const KDTreeType& fixed);
   bool oneRound();
 
   static void dumpNodes(std::ostream& os,
-                        const std::vector<KDNodeType*> nodes,
+                        const std::vector<KDNodeType> nodes,
                         const IsometryType& iso=IsometryType::Identity()) {
     KD_ICP_<TraitsType_>::dumpNodes(os, &nodes[0], nodes.size(), iso);
   }

@@ -45,11 +45,11 @@ struct KDTree_{
   }
 
   template <typename PredicateType_>
-  size_t selectNodes(KDNode** dest_ptr, const PredicateType_& predicate) const {
-    KDNode** dest_start=dest_ptr;
+  size_t selectNodes(KDNode* dest_ptr, const PredicateType_& predicate) const {
+    KDNode* dest_start=dest_ptr;
     for (size_t i=0; i<_num_nodes; ++i) {
       if (predicate(_nodes_ptr[i])) {
-        *dest_ptr=_nodes_ptr+i;
+        *dest_ptr=_nodes_ptr[i];
         ++dest_ptr;
       }
     }
