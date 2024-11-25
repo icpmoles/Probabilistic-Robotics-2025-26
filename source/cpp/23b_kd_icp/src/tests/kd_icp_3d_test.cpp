@@ -53,16 +53,14 @@ void generateScene(PointsVectorType& dest,
   }
 }
 
-void dumpGnuplot(const KDTreeType& fixed,
-                 const std::vector<size_t> fixed_good_leaves,
-                 const KDTreeType& moving,
-                 const std::vector<size_t> moving_good_leaves,
+void dumpGnuplot(const std::vector<KDNodeType*> fixed_good_leaves,
+                 const std::vector<KDNodeType*> moving_good_leaves,
                  const IsometryType& X) {
   cout << "set view equal xyz" << endl;
-  cout << "splot '-' with vectors title \"fixed\", '-' with vectors title \"moving\"" << endl;
-  KD_ICP_3D::dumpSelectedNodes(cout, fixed, fixed_good_leaves);
+  cout << "splot '-' with vectors title \"fixed\", '-' with vectors title \"moving\" "<< endl;
+  KD_ICP_3D::dumpNodes(cout, fixed_good_leaves);
   cout << "e" << endl;
-  KD_ICP_3D::dumpSelectedNodes(cout, moving, moving_good_leaves, X);
+  KD_ICP_3D::dumpNodes(cout, moving_good_leaves, X);
   cout << "e" << endl;
   cout << endl;
 }
@@ -124,10 +122,11 @@ int main(int argc, char** argv) {
   icp.setMoving(moving_tree);
   icp.X.setIdentity();
   int iteration_num=0;
-    std::vector<size_t> fixed_good_leaves;
-  fixed_tree.selectNodeIndices(fixed_good_leaves, IsGoodLeafPredicate<KDNodeType>(icp.min_points_in_leaf));
+
+  std::vector<KDNodeType*> fixed_good_leaves;
+  fixed_tree.selectNodes(fixed_good_leaves, IsGoodLeafPredicate<KDNodeType>(icp.min_points_in_leaf));
   if (dump_gnuplot)
-    dumpGnuplot(fixed_tree, fixed_good_leaves, moving_tree, icp.moving_leaves_indices, icp.X);
+    dumpGnuplot(fixed_good_leaves, icp.moving_leaves_storage, icp.X);
   while (1) {
     char c;
     cin >> c;
@@ -147,7 +146,7 @@ int main(int argc, char** argv) {
          << " efn:  " << icp.num_err_fn
          << " del: " << (icp.X.matrix()-X_gt.matrix()).norm() << endl;
     if (dump_gnuplot)
-      dumpGnuplot(fixed_tree, fixed_good_leaves, moving_tree, icp.moving_leaves_indices, icp.X);
+      dumpGnuplot(fixed_good_leaves, icp.moving_leaves_storage, icp.X);
     cerr << "press a key" << endl;
   }
 }

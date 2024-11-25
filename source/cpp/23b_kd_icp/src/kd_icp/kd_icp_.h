@@ -16,7 +16,6 @@ struct KD_ICP_: public TraitsType_ {
   
   using IsometryType        = typename TraitsType::IsometryType;
   using PerturbationType    = typename TraitsType::PerturbationType;
-  using NodesPtrContainerType  = typename TraitsType::NodesPtrContainerType;
   using JacobianType        = typename TraitsType::JacobianType;
   using HessianType         = typename TraitsType::HessianType;
   using CoefficientType     = typename TraitsType::CoefficientType;
@@ -27,14 +26,6 @@ struct KD_ICP_: public TraitsType_ {
   Scalar damping=1;
   int min_points_in_leaf=10;
   int min_good_measurements=10;
-  
-  //cached variables
-  HessianType H;
-  CoefficientType b;
-  CoefficientType dx;
-  std::vector<size_t> moving_leaves_indices;
-  const KDTreeType* fixed_tree=0;
-  const KDTreeType* moving_tree=0;
 
   // outputs
   Scalar chi2;        // cost (0 is good)
@@ -43,15 +34,23 @@ struct KD_ICP_: public TraitsType_ {
   int num_bad;        // matches with a degenerated leaf (in fixed)
   int num_err_normal; // matches dropped coz normals too different
   int num_err_fn;     // matches dropped coz error too large
-  IsometryType X;     //position: moving in fixed
+  IsometryType X;     // position: moving in fixed
 
-  void setMoving(const KDTreeType& moving);
-  void setFixed(const KDTreeType& fixed);
-  bool oneRound();
+  
+  //cached variables
+  HessianType H;
+  CoefficientType b;
+  CoefficientType dx;
+  KDNodeType** moving_leaves=0;
+  size_t      num_moving_leaves=0;
+  const KDTreeType* fixed_tree=0;
+  const KDTreeType* moving_tree=0;
 
-  static void dumpSelectedNodes(std::ostream& os,
-                                const KDTreeType& tree,
-                                const std::vector<size_t>& selection,
-                                const IsometryType& iso=IsometryType::Identity());
+  static void dumpNodes(std::ostream& os,
+                        const KDNodeType*const* nodes,
+                        size_t num_nodes,
+                        const IsometryType& iso=IsometryType::Identity());
+
 };
+
 

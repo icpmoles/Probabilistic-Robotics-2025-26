@@ -51,11 +51,11 @@ struct KDNode_{
                     const Scalar normal_eigenratio);
     
   KDNode_(PointType* points,
-         KDNode* nodes,
-         int& idx,
-         size_t start_range, size_t end_range,
-         int min_points, int max_points,
-         float min_eigenvalue, float normal_eigenratio);
+          KDNode* nodes,
+          int& idx,
+          size_t start_range, size_t end_range,
+          int min_points, int max_points,
+          float min_eigenvalue, float normal_eigenratio);
     
   KDNode_(){}
 };

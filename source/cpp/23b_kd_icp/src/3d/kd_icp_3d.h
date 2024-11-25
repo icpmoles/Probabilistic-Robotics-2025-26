@@ -1,12 +1,13 @@
 #pragma once
 #include <Eigen/Geometry>
 #include <iostream>
-#include "kd_tree/kd_tree_.h"
+#include "kd_tree/kd_tree_cpu_.h"
 #include "kd_icp/kd_icp_.h"
+#include "kd_icp/kd_icp_cpu_.h"
 
 struct KD_ICP_3D_Traits {
-  using PointType              = Eigen::Vector3f;
-  using KDTreeType             = KDTree_<PointType>;
+  using KDTreeType             = KDTreeCPU_< KDTree_<Eigen::Vector3f> >;
+  using PointType              = typename KDTreeType::PointType;
   using KDNodeType             = typename KDTreeType::KDNode;
   using NodesVectorType        = typename KDTreeType::NodesVectorType;
   using PointsVectorType       = typename KDTreeType::PointsVectorType;
@@ -65,4 +66,4 @@ struct KD_ICP_3D_Traits {
 
 };
 
-using KD_ICP_3D=KD_ICP_<KD_ICP_3D_Traits>;
+using KD_ICP_3D=KD_ICP_CPU_<KD_ICP_3D_Traits>;

@@ -1,19 +1,19 @@
 #pragma once
 #include <Eigen/Geometry>
 #include <iostream>
-#include "kd_tree/kd_tree_.h"
+#include "kd_tree/kd_tree_cpu_.h"
 #include "kd_icp/kd_icp_.h"
+#include "kd_icp/kd_icp_cpu_.h"
 
 struct KD_ICP_2D_Traits {
-  using PointType              = Eigen::Vector2f;
-  using KDTreeType             = KDTree_<PointType>;
+  using KDTreeType             = KDTreeCPU_<KDTree_<Eigen::Vector2f> >;
+  using PointType              = typename KDTreeType::PointType;
   using KDNodeType             = typename KDTreeType::KDNode;
   using NodesVectorType        = typename KDTreeType::NodesVectorType;
   using PointsVectorType       = typename KDTreeType::PointsVectorType;
   using Scalar                 = typename PointType::Scalar;
   using IsometryType           = Eigen::Transform<Scalar, 2, Eigen::Isometry>;
   using PerturbationType       = Eigen::Matrix<Scalar, 3, 1>;
-  using NodesPtrContainerType  = std::vector<const KDNodeType*>;
   using JacobianType           = Eigen::Matrix<Scalar, 1, 3>;
   using HessianType            = Eigen::Matrix<Scalar, 3, 3>;
   using CoefficientType        = Eigen::Matrix<Scalar, 3, 1>;
@@ -47,5 +47,5 @@ struct KD_ICP_2D_Traits {
                               const PointType& n_moving) const;
 };
 
-using KD_ICP_2D=KD_ICP_<KD_ICP_2D_Traits>;
+using KD_ICP_2D=KD_ICP_CPU_<KD_ICP_2D_Traits>;
 
