@@ -1,5 +1,5 @@
-#include "kd_tree.h"
-#include "kd_tree_impl.h"
+#include "kd_tree_.h"
+#include "kd_tree_impl_.h"
 
 template struct KDTree_<Eigen::Vector2f>;
 template struct KDTree_<Eigen::Vector3f>;

@@ -1,7 +1,7 @@
 #pragma once
 #include <iostream>
-#include "kd_tree/kd_tree.h"
-#include "kd_tree/kd_tree_predicates.h"
+#include "kd_tree/kd_tree_.h"
+#include "kd_tree/kd_tree_predicates_.h"
 
 template <typename TraitsType_>
 struct KD_ICP_: public TraitsType_ {

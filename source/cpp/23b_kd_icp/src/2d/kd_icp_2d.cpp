@@ -1,5 +1,5 @@
 #include "kd_icp_2d.h"
-#include "kd_icp/kd_icp_.cpp"
+#include "kd_icp/kd_icp_impl_.h"
 
   // error function
   // (dq*p_m+dt-p_f).dot(dq*n_m+n_f)

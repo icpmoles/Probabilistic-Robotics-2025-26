@@ -1,7 +1,7 @@
 #pragma once
 #include <Eigen/Geometry>
 #include <iostream>
-#include "kd_tree/kd_tree.h"
+#include "kd_tree/kd_tree_.h"
 #include "kd_icp/kd_icp_.h"
 
 struct KD_ICP_3D_Traits {

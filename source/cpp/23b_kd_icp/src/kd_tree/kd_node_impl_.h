@@ -1,8 +1,7 @@
 #include <Eigen/Eigenvalues>
-#include "kd_tree.h"
 
-template <typename PointType>
-size_t KDTree_<PointType>::KDNode::splitRange(PointType* _points) const{
+template <typename PointType_>
+size_t KDNode_<PointType_>::splitRange(PointType_* _points) const{
   int s=_idx_start;
   int e=_idx_end-1;
   while (s<=e) {
@@ -29,13 +28,13 @@ size_t KDTree_<PointType>::KDNode::splitRange(PointType* _points) const{
 //                 and the direction vector becomes the normal
 //                 the normal is reoriented towards the origin
   
-template <typename PointType>
-bool KDTree_<PointType>::KDNode::label(const PointType* points,
+template <typename PointType_>
+bool KDNode_<PointType_>::label(const PointType_* points,
                                         const int min_points,
                                         const int max_points,
                                         const Scalar min_eigenvalue,
                                         const Scalar normal_eigenratio) {
-  PointType accumulator=PointType::Zero();
+  PointType_ accumulator=PointType_::Zero();
   using CovarianceType=Eigen::Matrix<Scalar, Dim, Dim>;
   CovarianceType cov=CovarianceType::Zero();
   for (size_t i=_idx_start; i<_idx_end; ++i) {
@@ -85,8 +84,8 @@ bool KDTree_<PointType>::KDNode::label(const PointType* points,
   }
 }
 
-template <typename PointType>
-KDTree_<PointType>::KDNode::KDNode(PointType* points,
+template <typename PointType_>
+KDNode_<PointType_>::KDNode_(PointType_* points,
                                    KDNode* nodes,
                                    int& idx,
                                    size_t start_range, size_t end_range,
@@ -116,25 +115,4 @@ KDTree_<PointType>::KDNode::KDNode(PointType* points,
                            min_points, max_points,
                            min_eigenvalue, normal_eigenratio);
   //cerr <<") ";
-}
-  
-  
-template <typename PointType>
-size_t KDTree_<PointType>::searchFast(const PointType& v) const {
-  size_t aux_idx=0;
-  while (! _nodes[aux_idx].isLeaf()) {
-    const auto& aux = _nodes[aux_idx];
-    aux_idx = aux.whichSide(v) ? aux._idx_left: aux._idx_right;
-  }
-  const auto& aux = _nodes[aux_idx];
-  Scalar min_distance=std::numeric_limits<Scalar>::max();
-  size_t min_idx=0;
-  for (auto i=aux._idx_start; i<aux._idx_end; ++i){
-    Scalar d2=(v-_points[i]).squaredNorm();
-    if (d2<min_distance) {
-      min_distance=d2;
-      min_idx=i;
-    }
-  }
-  return min_idx;
 }
