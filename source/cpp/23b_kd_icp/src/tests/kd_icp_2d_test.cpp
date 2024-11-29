@@ -1,68 +1,10 @@
 #include <iostream>
 #include <sys/time.h>
 #include <fstream>
+#include "get_time.h"
 #include "2d/kd_icp_2d.h"
-
-using namespace std;
-
 using TraitsType             = KD_ICP_2D_Traits;
-using PointType              = typename TraitsType::PointType;
-using KDTreeType             = typename TraitsType::KDTreeType;
-using KDNodeType             = typename TraitsType::KDNodeType;
-using PointsVectorType       = typename TraitsType::PointsVectorType;
-using NodesVectorType        = typename TraitsType::NodesVectorType;
-using Scalar                 = typename TraitsType::Scalar;
-using IsometryType           = typename TraitsType::IsometryType;
-using PerturbationType       = typename TraitsType::PerturbationType;
-
-double getTime() {
-  struct timeval tv;
-  gettimeofday(&tv, 0);
-  return (double)tv.tv_sec*1000.f+(double)tv.tv_usec*1e-3;
-}
-
-
-void addLine(PointsVectorType& dest,
-             Scalar resolution,
-             Scalar width,
-             IsometryType origin) {
-  size_t num_points=width/resolution;
-  size_t k=dest.size();
-  dest.resize(dest.size()+num_points);
-  for (;k<dest.size();++k) {
-    PointType p=PointType::Random()*width;
-    p.y()=0;
-    dest[k]=origin*p;
-  }
-}
-
-void generateScene(PointsVectorType& dest,
-                   Scalar range,
-                   Scalar resolution,
-                   int num_lines) {
-  for (int i=0; i<num_lines; ++i){
-    Scalar line_span=range*0.3;
-    PerturbationType pert=PerturbationType::Random();
-    pert.head<2>()*=range;
-    pert(2)*=M_PI;
-    IsometryType iso=TraitsType::v2t(pert);
-    //cerr << "iso: " << endl << iso.matrix() << endl;
-    addLine(dest, resolution, line_span, iso);
-  }
-}
-
-void dumpGnuplot(const std::vector<KDNodeType> fixed_good_leaves,
-                 const std::vector<KDNodeType> moving_good_leaves,
-                 const IsometryType& X) {
-  cout << "set size ratio -1" << endl;
-  cout << "plot '-' with vectors title \"fixed\", '-' with vectors title \"moving\"" << endl;
-  KD_ICP_2D::dumpNodes(cout, fixed_good_leaves);
-  cout << "e" << endl;
-  KD_ICP_2D::dumpNodes(cout, moving_good_leaves, X);
-  cout << "e" << endl;
-  cout << endl;
-}
-                 
+#include "typedefs.h"
 
 int main(int argc, char** argv) {
   using namespace std;
@@ -76,21 +18,26 @@ int main(int argc, char** argv) {
   Scalar range=20.f;
   PointsVectorType fixed_container;
   int min_points=10;
+  // instantiate icp;
+  ICPCUDAType icp_cuda;
+  ICPCPUType  icp_cpu;
   
   cerr << "generate samples (fixed)" << endl;
   double t_start=getTime();
   generateScene(fixed_container, range, resolution, n_lines);
+  //fixed_container.resize(25);
+    
   cerr << "num_points: " << fixed_container.size() << endl;
   cerr << "time: " << getTime()-t_start << endl;
   
   cerr << "build_tree (fixed)" << endl;
   t_start=getTime();
-  KDTreeType fixed_tree(fixed_container);
+  KDTreeCPUType fixed_tree_cpu(fixed_container);
   cerr << "time: " << getTime()-t_start << endl;
-  cerr << "num_nodes: " << fixed_tree.numNodes() << endl;
-  cerr << "num_leaves: " << fixed_tree.countNodes(IsLeafPredicate<KDNodeType>()) << endl;
-  cerr << "bad_leaves: " << fixed_tree.countNodes(IsBadLeafPredicate<KDNodeType>(min_points)) << endl;
-  cerr << "good_leaves: " << fixed_tree.countNodes(IsGoodLeafPredicate<KDNodeType>(min_points))<< endl;
+  cerr << "num_nodes: " << fixed_tree_cpu.numNodes() << endl;
+  cerr << "num_leaves: " << fixed_tree_cpu.countNodes(IsLeafPredicate<KDNodeType>()) << endl;
+  cerr << "bad_leaves: " << fixed_tree_cpu.countNodes(IsBadLeafPredicate<KDNodeType>(min_points)) << endl;
+  cerr << "good_leaves: " << fixed_tree_cpu.countNodes(IsGoodLeafPredicate<KDNodeType>(min_points))<< endl;
 
   PerturbationType x_gt;
   x_gt << 1, 2, 0.3;
@@ -106,43 +53,62 @@ int main(int argc, char** argv) {
   cerr << "transform[gt]: " << endl << X_gt.matrix() << endl;
   cerr << "build_tree (moving)" << endl;
   t_start=getTime();
-  KDTreeType moving_tree(moving_container);
+  KDTreeCPUType moving_tree_cpu(moving_container);
   cerr << "time: " << getTime()-t_start << endl;
-  cerr << "num_nodes: " << moving_tree.numNodes() << endl;
-  cerr << "num_leaves: " << moving_tree.countNodes(IsLeafPredicate<KDNodeType>()) << endl;
-  cerr << "bad_leaves: " << moving_tree.countNodes(IsBadLeafPredicate<KDNodeType>(min_points)) << endl;
-  cerr << "good_leaves: " << moving_tree.countNodes(IsGoodLeafPredicate<KDNodeType>(min_points))<< endl;
+  cerr << "num_nodes: " << moving_tree_cpu.numNodes() << endl;
+  cerr << "num_leaves: " << moving_tree_cpu.countNodes(IsLeafPredicate<KDNodeType>()) << endl;
+  cerr << "bad_leaves: " << moving_tree_cpu.countNodes(IsBadLeafPredicate<KDNodeType>(min_points)) << endl;
+  cerr << "good_leaves: " << moving_tree_cpu.countNodes(IsGoodLeafPredicate<KDNodeType>(min_points))<< endl;
+
 
   // instantiate icp;
-  KD_ICP_2D icp;
-  icp.setFixed(fixed_tree);
-  icp.setMoving(moving_tree);
-  icp.X.setIdentity();
-  int iteration_num=0;
   std::vector<KDNodeType> fixed_good_leaves;
-  fixed_tree.selectNodes(fixed_good_leaves, IsGoodLeafPredicate<KDNodeType>(icp.min_points_in_leaf));
+  fixed_tree_cpu.selectNodes(fixed_good_leaves, IsGoodLeafPredicate<KDNodeType>(icp_cpu.min_points_in_leaf));
+  std::vector<KDNodeType> moving_good_leaves;
+  moving_tree_cpu.selectNodes(moving_good_leaves, IsGoodLeafPredicate<KDNodeType>(icp_cpu.min_points_in_leaf));
+
+  KDTreeCUDA_<PointType> fixed_tree_cuda(fixed_tree_cpu, IsGoodLeafPredicate<KDNodeType>(icp_cuda.min_points_in_leaf));
+  KDTreeCUDA_<PointType> moving_tree_cuda(moving_tree_cpu, IsGoodLeafPredicate<KDNodeType>(icp_cuda.min_points_in_leaf));
+
+  icp_cuda.setFixed(fixed_tree_cuda);
+  icp_cuda.setMoving(moving_tree_cuda);
+  icp_cuda.X.setIdentity();
+
+  icp_cpu.setFixed(fixed_tree_cpu);
+  icp_cpu.setMoving(moving_tree_cpu);
+  icp_cpu.X.setIdentity();
+  
+  int iteration_num=0;
+  
+  cerr << "icp instantiated " << endl;
+  
   if (dump_gnuplot)
-    dumpGnuplot(fixed_good_leaves, icp.moving_leaves_storage, icp.X);
+    dumpGnuplot(fixed_good_leaves, moving_good_leaves, icp_cpu.X);
   while (1) {
     char c;
     cin >> c;
     t_start=getTime();
-    if (! icp.oneRound()) {
-      cerr << "fail" << endl;
-      return -1;
-    }
+    int result_cpu = icp_cpu.oneRound();
+    int result_cuda = icp_cuda.oneRound();
+
+    cerr << "/***** CPU ***********/" << endl;
+    icp_cpu.printStatus(cerr);
+
+    cerr << "/***** CUDA ***********/" << endl;
+    icp_cuda.printStatus(cerr);
+
     ++iteration_num;
-    cerr << "iter: " << iteration_num
-         << " time[ms]: " << getTime()-t_start
-         << " chi2: " << icp.chi2
-         << " inl:  " << icp.num_inliers
-         << " out:  " << icp.num_outliers
-         << " bad:  " << icp.num_bad
-         << " eno:  " << icp.num_err_normal
-         << " efn:  " << icp.num_err_fn
-         << " del: " << (icp.X.matrix()-X_gt.matrix()).norm() << endl;
+    // cerr << "iter: " << iteration_num
+    //      << " time[ms]: " << getTime()-t_start
+    //      << " chi2: " << icp.chi2
+    //      << " inl:  " << icp.num_inliers
+    //      << " out:  " << icp.num_outliers
+    //      << " bad:  " << icp.num_bad
+    //      << " eno:  " << icp.num_err_normal
+    //      << " efn:  " << icp.num_err_fn
+    //      << " del: " << (icp.X.matrix()-X_gt.matrix()).norm() << endl;
     if (dump_gnuplot)
-      dumpGnuplot(fixed_good_leaves, icp.moving_leaves_storage, icp.X);
+      dumpGnuplot(fixed_good_leaves, moving_good_leaves, icp_cpu.X);
     cerr << "press a key" << endl;
   }
 }

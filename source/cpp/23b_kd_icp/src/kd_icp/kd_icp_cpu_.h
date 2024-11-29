@@ -1,14 +1,12 @@
 #pragma once
 #include "kd_icp_.h"
+#include "kd_tree/kd_tree_cpu_.h"
 
 template <typename TraitsType_>
 struct KD_ICP_CPU_: public KD_ICP_<TraitsType_> {
   using TraitsType=TraitsType_;
-  using KDTreeType          = typename TraitsType::KDTreeType;
   using PointType           = typename TraitsType::PointType;
   using KDNodeType          = typename TraitsType::KDNodeType;
-  using PointsVectorType    = typename TraitsType::PointsVectorType;
-  using NodesVectorType     = typename TraitsType::NodesVectorType;
   using Scalar              = typename TraitsType::Scalar;
   
   using IsometryType        = typename TraitsType::IsometryType;
@@ -17,7 +15,14 @@ struct KD_ICP_CPU_: public KD_ICP_<TraitsType_> {
   using HessianType         = typename TraitsType::HessianType;
   using CoefficientType     = typename TraitsType::CoefficientType;
 
-  std::vector<KDNodeType> moving_leaves_storage;
+  using KDTreeType          = KDTreeCPU_<PointType>;
+  const KDTreeType* fixed_tree=0;
+  const KDTreeType* moving_tree=0;
+
+  using PointsVectorType = std::vector<PointType>;
+  using NodesVectorType  = std::vector<KDNodeType>;
+  
+  NodesVectorType moving_leaves_storage;
   void setMoving(const KDTreeType& moving);
   void setFixed(const KDTreeType& fixed);
   bool oneRound();

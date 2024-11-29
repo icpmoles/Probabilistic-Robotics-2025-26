@@ -7,11 +7,8 @@ template <typename TraitsType_>
 struct KD_ICP_: public TraitsType_ {
   // inner types
   using TraitsType=TraitsType_;
-  using KDTreeType          = typename TraitsType::KDTreeType;
   using PointType           = typename TraitsType::PointType;
-  using KDNodeType          = typename TraitsType::KDNodeType;
-  using PointsVectorType    = typename TraitsType::PointsVectorType;
-  using NodesVectorType     = typename TraitsType::NodesVectorType;
+  using KDNodeType          = KDNode_<PointType>;
   using Scalar              = typename TraitsType::Scalar;
   
   using IsometryType        = typename TraitsType::IsometryType;
@@ -43,13 +40,13 @@ struct KD_ICP_: public TraitsType_ {
   CoefficientType dx;
   KDNodeType* moving_leaves=0;
   size_t      num_moving_leaves=0;
-  const KDTreeType* fixed_tree=0;
-  const KDTreeType* moving_tree=0;
 
   static void dumpNodes(std::ostream& os,
                         const KDNodeType* nodes,
                         size_t num_nodes,
                         const IsometryType& iso=IsometryType::Identity());
+
+  std::ostream& printStatus(std::ostream& os);
 
 };
 

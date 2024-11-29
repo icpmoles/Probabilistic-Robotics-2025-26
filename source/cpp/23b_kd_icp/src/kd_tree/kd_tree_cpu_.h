@@ -1,12 +1,12 @@
 #pragma once
 #include "kd_tree_.h"
 
-template <typename KDTreeType_>
-struct KDTreeCPU_: public KDTreeType_{
-  using KDTreeType = KDTreeType_;
-  using PointType  = typename KDTreeType::PointType;
-  using KDNode     = typename KDTreeType::KDNode;
-  using Scalar     = typename KDTreeType::Scalar;
+template <typename PointType_>
+struct KDTreeCPU_: public KDTree_<PointType_>{
+  using PointType  = PointType_;
+  using KDTreeType = KDTree_<PointType>;
+  using KDNode     = KDNode_<PointType>;
+  using Scalar     = typename PointType::Scalar;
   static constexpr int Dim=PointType::RowsAtCompileTime;
 
   using PointsVectorType=std::vector<PointType>;
@@ -16,14 +16,14 @@ struct KDTreeCPU_: public KDTreeType_{
 
   template <typename PredicateType_>
   void selectNodeIndices(std::vector<size_t>& dest, const PredicateType_& predicate) const {
-    dest.resize(KDTreeType_::numNodes());
+    dest.resize(KDTreeType::numNodes());
     size_t count=KDTreeType::selectNodeIndices(&dest[0], predicate);
     dest.resize(count);
   }
 
   template <typename PredicateType_>
   void selectNodes(std::vector<KDNode>& dest, const PredicateType_& predicate) const {
-    dest.resize(KDTreeType_::numNodes());
+    dest.resize(KDTreeType::numNodes());
     size_t count=KDTreeType::selectNodes(&dest[0], predicate);
     dest.resize(count);
   }

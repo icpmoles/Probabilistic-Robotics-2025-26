@@ -6,7 +6,7 @@
 using namespace std;
 
 template <typename TraitsType_>
-void KD_ICP_CPU_<TraitsType_>::setMoving(const typename TraitsType_::KDTreeType& moving) {
+void KD_ICP_CPU_<TraitsType_>::setMoving(const KDTreeType& moving) {
   this->moving_tree=&moving;
   this->moving_tree->selectNodes(moving_leaves_storage, IsGoodLeafPredicate<KDNodeType>(this->min_points_in_leaf));
   this->moving_leaves=&moving_leaves_storage[0];
@@ -55,7 +55,7 @@ bool KD_ICP_CPU_<TraitsType_>::oneRound() {
     // compute error and jacobian
     Scalar e;
     JacobianType J;
-    int result=TraitsType::errorAndJacobian(e,J, p_fixed, n_fixed, p_moving, n_moving);
+    int result=TraitsType::errorAndJacobian(e,J, p_fixed, n_fixed, p_moving, n_moving, this->min_normal_cos, this->max_error);
     if (result) {
       if (result==-1)
         ++this->num_err_normal;
@@ -64,18 +64,16 @@ bool KD_ICP_CPU_<TraitsType_>::oneRound() {
       continue;
     }
 
-    //kernel machinery and inlier count
-    Scalar enorm=fabs(e);
-    this->chi2+=e*e;
+    Scalar current_chi2=e*e;
+    this->chi2+=current_chi2;
+
     Scalar gamma=1;
-    
-    if (this->chi2>this->kernel_threshold) {
+    if (current_chi2>this->kernel_threshold) {
       ++ this->num_outliers;
-      gamma=sqrt(this->kernel_threshold/this->chi2);
+      gamma=sqrt(this->kernel_threshold/current_chi2);
     }  else {
       ++ this->num_inliers;
     }
-    //assemble linear system
     this->H+=gamma*J.transpose()*J;
     this->b+=gamma*J.transpose()*e;
   }
