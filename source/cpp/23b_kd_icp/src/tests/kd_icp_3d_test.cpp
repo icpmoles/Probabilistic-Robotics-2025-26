@@ -14,11 +14,16 @@ int main(int argc, char** argv) {
     cerr << "usage: " << argv[0] << " -gnu | gnuplot" << endl;
     cerr << "or nothing if you want to see it Scalaring" << endl;
   }
-  size_t n_lines=8;
-  Scalar resolution=0.1;
+  size_t n_lines=10;
+  Scalar resolution=0.05;
   Scalar range=20.f;
+  int min_points_in_leaf=10;
+
   PointsVectorType fixed_container;
-  int min_points=10;
+  IsLeafPredicate<KDNodeType> isLeaf;
+  IsGoodLeafPredicate<KDNodeType> isGoodLeaf(min_points_in_leaf);
+  IsBadLeafPredicate<KDNodeType> isBadLeaf(min_points_in_leaf);
+  
   // instantiate icp;
   ICPCUDAType icp_cuda;
   ICPCPUType  icp_cpu;
@@ -36,9 +41,9 @@ int main(int argc, char** argv) {
   KDTreeCPUType fixed_tree_cpu(fixed_container);
   cerr << "time: " << getTime()-t_start << endl;
   cerr << "num_nodes: " << fixed_tree_cpu.numNodes() << endl;
-  cerr << "num_leaves: " << fixed_tree_cpu.countNodes(IsLeafPredicate<KDNodeType>()) << endl;
-  cerr << "bad_leaves: " << fixed_tree_cpu.countNodes(IsBadLeafPredicate<KDNodeType>(min_points)) << endl;
-  cerr << "good_leaves: " << fixed_tree_cpu.countNodes(IsGoodLeafPredicate<KDNodeType>(min_points))<< endl;
+  cerr << "num_leaves: " << fixed_tree_cpu.countNodes(isLeaf) << endl;
+  cerr << "bad_leaves: " << fixed_tree_cpu.countNodes(isBadLeaf) << endl;
+  cerr << "good_leaves: " << fixed_tree_cpu.countNodes(isGoodLeaf)<< endl;
 
   PerturbationType x_gt;
   x_gt << 1, 2, 1, 0.0, 0.3, 0.1;
@@ -55,25 +60,24 @@ int main(int argc, char** argv) {
   t_start=getTime();
   KDTreeCPUType moving_tree_cpu(moving_container);
   cerr << "time: " << getTime()-t_start << endl;
+
+  // cerr << "computing permutation" << endl;
+  // bf_perm=moving_tree_cpu.breadthFirstPermutation();
+  // moving_tree_cpu.applyPermutation(bf_perm);
+  
   cerr << "num_nodes: " << moving_tree_cpu.numNodes() << endl;
-  cerr << "num_leaves: " << moving_tree_cpu.countNodes(IsLeafPredicate<KDNodeType>()) << endl;
-  cerr << "bad_leaves: " << moving_tree_cpu.countNodes(IsBadLeafPredicate<KDNodeType>(min_points)) << endl;
-  cerr << "good_leaves: " << moving_tree_cpu.countNodes(IsGoodLeafPredicate<KDNodeType>(min_points))<< endl;
+  cerr << "num_leaves: " << moving_tree_cpu.countNodes(isLeaf) << endl;
+  cerr << "bad_leaves: " << moving_tree_cpu.countNodes(isBadLeaf) << endl;
+  cerr << "good_leaves: " << moving_tree_cpu.countNodes(isGoodLeaf)<< endl;
 
 
-  // instantiate icp;
-  std::vector<KDNodeType> fixed_good_leaves;
-  fixed_tree_cpu.selectNodes(fixed_good_leaves, IsGoodLeafPredicate<KDNodeType>(icp_cpu.min_points_in_leaf));
-  std::vector<KDNodeType> moving_good_leaves;
-  moving_tree_cpu.selectNodes(moving_good_leaves, IsGoodLeafPredicate<KDNodeType>(icp_cpu.min_points_in_leaf));
-
-  KDTreeCUDA_<PointType> fixed_tree_cuda(fixed_tree_cpu, IsGoodLeafPredicate<KDNodeType>(icp_cuda.min_points_in_leaf));
-  KDTreeCUDA_<PointType> moving_tree_cuda(moving_tree_cpu, IsGoodLeafPredicate<KDNodeType>(icp_cuda.min_points_in_leaf));
+  KDTreeCUDA_<PointType> fixed_tree_cuda(fixed_tree_cpu, isGoodLeaf);
+  KDTreeCUDA_<PointType> moving_tree_cuda(moving_tree_cpu, isGoodLeaf);
 
   icp_cuda.setFixed(fixed_tree_cuda);
   icp_cuda.setMoving(moving_tree_cuda);
   icp_cuda.X.setIdentity();
-
+  
   icp_cpu.setFixed(fixed_tree_cpu);
   icp_cpu.setMoving(moving_tree_cpu);
   icp_cpu.X.setIdentity();
@@ -83,7 +87,7 @@ int main(int argc, char** argv) {
   cerr << "icp instantiated " << endl;
   
   if (dump_gnuplot)
-    dumpGnuplot(fixed_good_leaves, moving_good_leaves, icp_cpu.X);
+    dumpGnuplot(fixed_tree_cpu, moving_tree_cpu, isGoodLeaf, icp_cpu.X);
   while (1) {
     char c;
     cin >> c;
@@ -102,17 +106,8 @@ int main(int argc, char** argv) {
 
 
     ++iteration_num;
-    // cerr << "iter: " << iteration_num
-    //      << " time[ms]: " << getTime()-t_start
-    //      << " chi2: " << icp.chi2
-    //      << " inl:  " << icp.num_inliers
-    //      << " out:  " << icp.num_outliers
-    //      << " bad:  " << icp.num_bad
-    //      << " eno:  " << icp.num_err_normal
-    //      << " efn:  " << icp.num_err_fn
-    //      << " del: " << (icp.X.matrix()-X_gt.matrix()).norm() << endl;
     if (dump_gnuplot)
-      dumpGnuplot(fixed_good_leaves, moving_good_leaves, icp_cpu.X);
+      dumpGnuplot(fixed_tree_cpu, moving_tree_cpu, isGoodLeaf, icp_cpu.X);
     cerr << "press a key" << endl;
   }
 }

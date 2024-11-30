@@ -18,8 +18,6 @@ struct KD_ICP_2D_Traits {
   using HessianType            = Eigen::Matrix<Scalar, PerturbationDim, PerturbationDim>;
   using CoefficientType        = Eigen::Matrix<Scalar, PerturbationDim, 1>;
   // parameters
-  Scalar max_error=10;
-  Scalar min_normal_cos=cos(25./180.*M_PI);
 
   
   static inline Eigen::Transform<Scalar, 2, Eigen::Isometry> v2t(const PerturbationType& dx) {

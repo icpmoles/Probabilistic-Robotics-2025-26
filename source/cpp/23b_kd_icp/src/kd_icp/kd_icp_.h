@@ -16,11 +16,12 @@ struct KD_ICP_: public TraitsType_ {
   using JacobianType        = typename TraitsType::JacobianType;
   using HessianType         = typename TraitsType::HessianType;
   using CoefficientType     = typename TraitsType::CoefficientType;
-
     
   //parameters
   Scalar kernel_threshold=0.1;
   Scalar damping=1;
+  Scalar max_error=10;
+  Scalar min_normal_cos=cos(25./180.*M_PI);
   int min_points_in_leaf=10;
   int min_good_measurements=10;
 
@@ -41,13 +42,12 @@ struct KD_ICP_: public TraitsType_ {
   KDNodeType* moving_leaves=0;
   size_t      num_moving_leaves=0;
 
-  static void dumpNodes(std::ostream& os,
-                        const KDNodeType* nodes,
-                        size_t num_nodes,
-                        const IsometryType& iso=IsometryType::Identity());
+  virtual void buildQuadraticForm()=0;
+  bool oneRound();
 
   std::ostream& printStatus(std::ostream& os);
 
+  virtual ~KD_ICP_();
 };
 
 

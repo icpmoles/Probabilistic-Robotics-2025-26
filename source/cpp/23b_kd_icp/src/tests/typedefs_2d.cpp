@@ -33,15 +33,4 @@ void generateScene(PointsVectorType& dest,
     addLine(dest, resolution, line_span, iso);
   }
 }
-
-void dumpGnuplot(const std::vector<KDNodeType> fixed_good_leaves,
-                 const std::vector<KDNodeType> moving_good_leaves,
-                 const IsometryType& X) {
-  cout << "set size ratio -1" << endl;
-  cout << "plot '-' with vectors title \"fixed\", '-' with vectors title \"moving\"" << endl;
-  KD_ICP_CPU_<TraitsType>::dumpNodes(cout, fixed_good_leaves);
-  cout << "e" << endl;
-  KD_ICP_CPU_<TraitsType>::dumpNodes(cout, moving_good_leaves, X);
-  cout << "e" << endl;
-  cout << endl;
-}
+const char* DUMP_STRING = "set_size_ratio -1\n plot '-' with vectors title \"fixed\", '-' with vectors title \"moving\"";

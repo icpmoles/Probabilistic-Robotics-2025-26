@@ -2,6 +2,7 @@
 #include <iterator>
 #include <iostream>
 #include "kd_icp_cpu_.h"
+#include "kd_tree/kahan_adder.h"
 
 using namespace std;
 
@@ -19,16 +20,20 @@ void KD_ICP_CPU_<TraitsType_>::setFixed(const KDTreeType& fixed) {
 }
 
 template <typename TraitsType_>
-bool KD_ICP_CPU_<TraitsType_>::oneRound() {
+void KD_ICP_CPU_<TraitsType_>::buildQuadraticForm() {
   using namespace std;
-  this->H.setZero();
-  this->b.setZero();
+  KahanAdder_<typename TraitsType::CoefficientType> b_adder;
+  KahanAdder_<typename TraitsType::HessianType> H_adder;
+  KahanAdder_<typename TraitsType::Scalar> chi_adder;
+  b_adder.reset();
+  H_adder.reset();
+  chi_adder.reset();
+
   this->num_inliers=0;
   this->num_outliers=0;
   this->num_bad=0;
   this->num_err_normal=0;
   this->num_err_fn=0;
-  this->chi2=0;
   IsGoodLeafPredicate<KDNodeType> isGoodLeaf(this->min_points_in_leaf);
   for (const KDNodeType* mov=this->moving_leaves;
        mov<this->moving_leaves+this->num_moving_leaves; ++mov) {
@@ -65,7 +70,7 @@ bool KD_ICP_CPU_<TraitsType_>::oneRound() {
     }
 
     Scalar current_chi2=e*e;
-    this->chi2+=current_chi2;
+    chi_adder.add(current_chi2);
 
     Scalar gamma=1;
     if (current_chi2>this->kernel_threshold) {
@@ -74,19 +79,11 @@ bool KD_ICP_CPU_<TraitsType_>::oneRound() {
     }  else {
       ++ this->num_inliers;
     }
-    this->H+=gamma*J.transpose()*J;
-    this->b+=gamma*J.transpose()*e;
+    H_adder.add(gamma*J.transpose()*J);
+    b_adder.add(gamma*J.transpose()*e);
   }
-    
-  // if not enough mesaurements complain
-  int good_measurements=this->num_outliers+this->num_inliers;
-  if (good_measurements<this->min_good_measurements) {
-    cerr << "good: " << good_measurements << endl;
-    return false;
-  }
-    
-  // apply perturbation
-  this->dx=(this->H+HessianType::Identity()*this->damping).ldlt().solve(- this->b);
-  this->X=TraitsType::v2t(this->dx)*this->X;
-  return true;
+  this->H=H_adder.sum();
+  this->b=b_adder.sum();
+  this->chi2=chi_adder.sum();
 }
+

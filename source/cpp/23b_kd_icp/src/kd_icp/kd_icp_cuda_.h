@@ -25,7 +25,7 @@ struct KD_ICP_CUDA_: public KD_ICP_<TraitsType_> {
   const KDTreeType *_moving;
   void setMoving(const KDTreeType& moving);
   void setFixed(const KDTreeType& fixed);
-  bool oneRound();
+  void buildQuadraticForm() override;
 
   WorkspaceType* _workspace=0;
   KD_ICP_CUDA_();

@@ -3,17 +3,25 @@
 #include <iostream>
 #include "kd_icp_.h"
 
+template <typename TraitsType_>
+KD_ICP_<TraitsType_>::~KD_ICP_(){}
+
 
 template <typename TraitsType_>
-void KD_ICP_<TraitsType_>::dumpNodes(std::ostream& os,
-                                     const KDNodeType* nodes,
-                                     size_t num_nodes,
-                                     const IsometryType& iso) {
-  for (const KDNodeType* aux=nodes; aux<nodes+num_nodes; ++aux) {
-    const auto& l=*aux;
-    os << (iso*l._mean).transpose() << " "
-       << (iso.linear()*l._direction).transpose() << std::endl;
+bool KD_ICP_<TraitsType_>::oneRound() {
+  using namespace std;
+  buildQuadraticForm();
+  // if not enough mesaurements complain
+  int good_measurements=this->num_outliers+this->num_inliers;
+  if (good_measurements<this->min_good_measurements) {
+    cerr << "good: " << good_measurements << endl;
+    return false;
   }
+    
+  // apply perturbation
+  dx=(H+HessianType::Identity()*damping).ldlt().solve(- b);
+  X=TraitsType::v2t(dx)*X;
+  return true;
 }
 
 template <typename TraitsType_>

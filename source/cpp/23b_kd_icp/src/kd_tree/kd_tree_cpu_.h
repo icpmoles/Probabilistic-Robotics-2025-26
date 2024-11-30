@@ -44,5 +44,6 @@ struct KDTreeCPU_: public KDTree_<PointType_>{
     this->_nodes_ptr=&_nodes_storage[0];
     this->_num_nodes=_nodes_storage.size();
   }
-
+  
+  void applyPermutation(const std::vector<size_t>& permutation);
 };

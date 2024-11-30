@@ -1,4 +1,5 @@
 #include <Eigen/Eigenvalues>
+#include "kahan_adder.h"
 
 template <typename PointType_>
 size_t KDNode_<PointType_>::splitRange(PointType_* _points) const{
@@ -34,16 +35,20 @@ bool KDNode_<PointType_>::label(const PointType_* points,
                                         const int max_points,
                                         const Scalar min_eigenvalue,
                                         const Scalar normal_eigenratio) {
-  PointType_ accumulator=PointType_::Zero();
   using CovarianceType=Eigen::Matrix<Scalar, Dim, Dim>;
-  CovarianceType cov=CovarianceType::Zero();
+
+  KahanAdder_<PointType> point_accumulator;
+  KahanAdder_<CovarianceType> covariance_accumulator;
+  point_accumulator.reset();
+  covariance_accumulator.reset();
+  
   for (size_t i=_idx_start; i<_idx_end; ++i) {
     const auto& v=points[i];
-    accumulator+=v;
-    cov+=v*v.transpose();
+    point_accumulator.add(v);
+    covariance_accumulator.add(v*v.transpose());
   }
-  _mean=accumulator/size();
-  cov *= 1./(size());
+  _mean=point_accumulator.sum()/size();
+  CovarianceType cov=covariance_accumulator.sum()*(1./size());
   cov-=_mean*_mean.transpose();
 
   // too small to make statistics
@@ -115,4 +120,15 @@ KDNode_<PointType_>::KDNode_(PointType_* points,
                            min_points, max_points,
                            min_eigenvalue, normal_eigenratio);
   //cerr <<") ";
+}
+
+template <typename PointType_>
+std::ostream& operator << (std::ostream& os, const KDNode_<PointType_>& n) {
+  os << n._mean.transpose()
+     << " " << n._direction.transpose()
+     << " " << n._idx_left
+     << " " << n._idx_right
+     << " " << n._idx_start
+     << " " << n._idx_end;
+  return os;
 }

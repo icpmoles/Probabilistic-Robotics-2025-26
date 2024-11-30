@@ -25,12 +25,6 @@ struct KD_ICP_CPU_: public KD_ICP_<TraitsType_> {
   NodesVectorType moving_leaves_storage;
   void setMoving(const KDTreeType& moving);
   void setFixed(const KDTreeType& fixed);
-  bool oneRound();
-
-  static void dumpNodes(std::ostream& os,
-                        const std::vector<KDNodeType> nodes,
-                        const IsometryType& iso=IsometryType::Identity()) {
-    KD_ICP_<TraitsType_>::dumpNodes(os, &nodes[0], nodes.size(), iso);
-  }
+  void buildQuadraticForm() override;
 
 };

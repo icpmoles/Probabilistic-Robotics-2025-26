@@ -5,10 +5,10 @@ template <typename KDNodeType>
 struct IsGoodLeafPredicate {
   const size_t min_points;
   using Scalar=typename KDNodeType::Scalar;
-  const Scalar normal_incidence_cos=0.1f;
+  const Scalar normal_incidence_cos;
 
   __CUDA_EXPORT_INLINE__
-  IsGoodLeafPredicate(size_t mp, Scalar ni=0.1f): min_points(mp), normal_incidence_cos(ni){}
+  IsGoodLeafPredicate(size_t mp=10, Scalar ni=0.1f): min_points(mp), normal_incidence_cos(ni){}
 
   __CUDA_EXPORT_INLINE__
   bool operator()(const KDNodeType& n) const {
@@ -29,10 +29,10 @@ template <typename KDNodeType>
 struct IsBadLeafPredicate {
   using Scalar=typename KDNodeType::Scalar;
   const size_t min_points;
-  const Scalar normal_incidence_cos=0.1;
+  const Scalar normal_incidence_cos;
 
   __CUDA_EXPORT_INLINE__
-  IsBadLeafPredicate(size_t mp, Scalar ni=0.1f): min_points(mp), normal_incidence_cos(ni){}
+  IsBadLeafPredicate(size_t mp=10, Scalar ni=0.1f): min_points(mp), normal_incidence_cos(ni){}
     
   __CUDA_EXPORT_INLINE__
   bool operator()(const KDNodeType& n) const {

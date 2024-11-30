@@ -68,3 +68,15 @@ struct KDNode_{
     
   __CUDA_EXPORT_INLINE__ KDNode_(){}
 };
+
+template <typename PointType_>
+inline KDNode_<PointType_> operator*(const Eigen::Transform<typename PointType_::Scalar, PointType_::RowsAtCompileTime, Eigen::Isometry>& iso,
+                                     const KDNode_<PointType_>& n) {
+  KDNode_<PointType_> returned=n;
+  returned._mean=iso*n._mean;
+  returned._direction=iso.linear()*n._direction;
+  return returned;
+}
+                              
+template <typename PointType_>
+std::ostream& operator << (std::ostream&, const KDNode_<PointType_>&);

@@ -144,9 +144,9 @@ __global__ void KD_ICP_kernel(KDICPWsItem_<TraitsType_>* ws,
   // printf("tid: %d, m: %d, f: %d, r: %d, e: %f, l:%f\n", tid, leaf_idx, aux_idx, result, e, gamma);
 
 }
-                                   
+
 template <typename TraitsType_>
-bool KD_ICP_CUDA_<TraitsType_>::oneRound(){
+void KD_ICP_CUDA_<TraitsType_>::buildQuadraticForm() {
   int n_threads=1024;
   int n_blocks  = (_moving->_num_good_leaves + n_threads - 1) / n_threads;
   // cerr << "call kernel (linearize)| " << " n_size: " << _moving->_num_good_leaves << " n_threads: " << n_threads << " n_blocks: " << n_blocks << " item_ptr: " << _workspace->_items << endl;  
@@ -169,14 +169,4 @@ bool KD_ICP_CUDA_<TraitsType_>::oneRound(){
                 this->num_bad,
                 this->num_err_normal,
                 this->num_err_fn);
-  
-  int good_measurements=this->num_outliers+this->num_inliers;
-  if (good_measurements<this->min_good_measurements) {
-    cerr << "good: " << good_measurements << endl;
-    return false;
-  }
-  // apply perturbation
-  this->dx=(this->H+HessianType::Identity()*this->damping).ldlt().solve(- this->b);
-  this->X=TraitsType::v2t(this->dx)*this->X;
-  return true;
 }

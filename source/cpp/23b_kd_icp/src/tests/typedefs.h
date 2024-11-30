@@ -16,6 +16,17 @@ void generateScene(PointsVectorType& dest,
                    Scalar resolution,
                    int num_items);
 
-void dumpGnuplot(const std::vector<KDNodeType> fixed_good_leaves,
-                 const std::vector<KDNodeType> moving_good_leaves,
-                 const IsometryType& X);
+extern const char* DUMP_STRING;
+
+template <typename PredicateType>
+void dumpGnuplot(const KDTreeCPUType& fixed_tree,
+                 const KDTreeCPUType& moving_tree,
+                 const PredicateType& predicate,
+                 const IsometryType& X=IsometryType::Identity()) {
+  using namespace std;
+  cout << DUMP_STRING << endl;
+  fixed_tree.dumpSelectedNodes(cout, predicate);
+  cout << "e" << endl;
+  moving_tree.dumpSelectedNodes(cout, predicate, X);
+  cout << "e" << endl;
+}

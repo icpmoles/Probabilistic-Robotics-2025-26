@@ -35,14 +35,4 @@ void generateScene(PointsVectorType& dest,
   }
 }
 
-void dumpGnuplot(const std::vector<KDNodeType> fixed_good_leaves,
-                 const std::vector<KDNodeType> moving_good_leaves,
-                 const IsometryType& X) {
-  cout << "set view equal xyz" << endl;
-  cout << "splot '-' with vectors title \"fixed\", '-' with vectors title \"moving\" "<< endl;
-  ICPCPUType::dumpNodes(cout, fixed_good_leaves);
-  cout << "e" << endl;
-  ICPCPUType::dumpNodes(cout, moving_good_leaves, X);
-  cout << "e" << endl;
-  cout << endl;
-}
+const char* DUMP_STRING = "set view equal xyz\n splot '-' with vectors title \"fixed\", '-' with vectors title \"moving\"";

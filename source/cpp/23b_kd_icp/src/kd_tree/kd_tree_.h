@@ -1,5 +1,6 @@
 #pragma once
 #include <Eigen/Core>
+#include <Eigen/Geometry>
 #include <Eigen/StdVector>
 #include <Eigen/Eigenvalues>
 #include <iostream>
@@ -13,7 +14,7 @@ struct KDTree_{
   using KDNode=KDNode_<PointType>;
   static constexpr int Dim=PointType::RowsAtCompileTime;
   using Scalar=typename PointType::Scalar;
-
+  using IsometryType=Eigen::Transform<Scalar, Dim, Eigen::Isometry>;
   PointType* _points_ptr=0;
   size_t _num_points=0;
   KDNode* _nodes_ptr=0;
@@ -24,6 +25,8 @@ struct KDTree_{
   
   inline size_t numNodes() const {return _num_nodes;}
       
+  std::vector<size_t> breadthFirstPermutation() const;
+
   template <typename PredicateType_>
   size_t countNodes(const PredicateType_& predicate) const {
     size_t count=0;
@@ -56,5 +59,16 @@ struct KDTree_{
     return dest_ptr-dest_start;
   }
 
+  template <typename PredicateType_>
+  std::ostream& dumpSelectedNodes(std::ostream& os,
+                                  const PredicateType_& predicate,
+                                  const IsometryType& iso=IsometryType::Identity()) const {
+    for (size_t i=0; i<_num_nodes; ++i) {
+      const auto& n=_nodes_ptr[i];
+      if (predicate(n))
+        os << iso*n << std::endl;
+    }
+    return os;
+  }
 };
 

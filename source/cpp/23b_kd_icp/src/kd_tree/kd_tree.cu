@@ -1,9 +1,12 @@
 #include "cuda_common/cuda_common.h"
 #include "kd_tree_.h"
-#include "kd_tree_cpu_.h"
-#include "kd_tree_impl_.h"
-#include "kd_tree_cuda_.h"
 #include "kd_tree_predicates_.h"
+#include "kd_tree_impl_.h"
+
+#include "kd_tree_cpu_.h"
+#include "kd_tree_cpu_impl_.h"
+
+#include "kd_tree_cuda_.h"
 #include "kd_tree_cuda_impl_.h"
 
 template struct KDTree_<Eigen::Vector2f>;
@@ -16,3 +19,5 @@ template KDTreeCUDA_< Eigen::Vector2f >::KDTreeCUDA_(const KDTreeCPU_<Eigen::Vec
 
 template KDTreeCUDA_< Eigen::Vector3f >::KDTreeCUDA_(const KDTreeCPU_<Eigen::Vector3f> &, const IsGoodLeafPredicate<KDNode_<Eigen::Vector3f> >&);
 
+template std::ostream& operator << (std::ostream& os, const KDNode_<Eigen::Vector2f>& n);
+template std::ostream& operator << (std::ostream& os, const KDNode_<Eigen::Vector3f>& n);

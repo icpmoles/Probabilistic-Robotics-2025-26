@@ -1,3 +1,4 @@
+#include <queue>
 #include "kd_tree_.h"
 #include "kd_node_impl_.h"
 
@@ -21,4 +22,28 @@ size_t KDTree_<PointType>::searchFast(const PointType& v) const {
     }
   }
   return min_idx;
+}
+
+
+template <typename PointType_>
+std::vector<size_t> KDTree_<PointType_>::breadthFirstPermutation() const  {
+  std::vector<size_t> permutation;
+  if (! numNodes())
+    return permutation;
+  permutation.resize(numNodes());
+  size_t pos=0;
+  std::deque<size_t> frontier;
+  frontier.push_back(0);
+  while (! frontier.empty()) {
+    int current_idx=frontier.front();
+    frontier.pop_front();
+    permutation[pos]=current_idx;
+    ++pos;
+    const auto& n=_nodes_ptr[current_idx];
+    if (n._idx_left>=0)
+      frontier.push_back(n._idx_left);
+    if (n._idx_right>=0)
+      frontier.push_back(n._idx_right);
+  }
+  return permutation;
 }
