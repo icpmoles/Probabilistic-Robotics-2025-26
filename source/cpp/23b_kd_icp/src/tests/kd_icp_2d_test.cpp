@@ -16,9 +16,9 @@ int main(int argc, char** argv) {
   size_t n_lines=10;
   Scalar resolution=0.05;
   Scalar range=20.f;
-  int min_points_in_leaf=10;
-
   PointsVectorType fixed_container;
+
+  int min_points_in_leaf=10;
   IsLeafPredicate<KDNodeType> isLeaf;
   IsGoodLeafPredicate<KDNodeType> isGoodLeaf(min_points_in_leaf);
   IsBadLeafPredicate<KDNodeType> isBadLeaf(min_points_in_leaf);
@@ -101,8 +101,6 @@ int main(int argc, char** argv) {
     int result_cuda = icp_cuda.oneRound();
     cerr << "CUDA-Time: " << getTime()-t_start << endl;
     icp_cuda.printStatus(cerr);
-    
-
 
     ++iteration_num;
     if (dump_gnuplot)
