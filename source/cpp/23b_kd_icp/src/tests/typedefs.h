@@ -1,4 +1,6 @@
 #pragma once
+#include "kd_tree/flat_leaf_policy_.h"
+
 using PointType              = typename TraitsType::PointType;
 using KDNodeType             = typename TraitsType::KDNodeType;
 using Scalar                 = typename TraitsType::Scalar;

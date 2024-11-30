@@ -23,7 +23,11 @@ int main(int argc, char** argv) {
   IsLeafPredicate<KDNodeType> isLeaf;
   IsGoodLeafPredicate<KDNodeType> isGoodLeaf(min_points_in_leaf);
   IsBadLeafPredicate<KDNodeType> isBadLeaf(min_points_in_leaf);
-  
+
+  FlatLeafPolicy_<KDNodeType> flat_policy;
+  flat_policy.min_points=5;
+  flat_policy.max_points=8;
+
   // instantiate icp;
   ICPCUDAType icp_cuda;
   ICPCPUType  icp_cpu;
@@ -38,7 +42,7 @@ int main(int argc, char** argv) {
   
   cerr << "build_tree (fixed)" << endl;
   t_start=getTime();
-  KDTreeCPUType fixed_tree_cpu(fixed_container);
+  KDTreeCPUType fixed_tree_cpu(fixed_container, flat_policy);
   cerr << "time: " << getTime()-t_start << endl;
   cerr << "num_nodes: " << fixed_tree_cpu.numNodes() << endl;
   cerr << "num_leaves: " << fixed_tree_cpu.countNodes(isLeaf) << endl;
@@ -58,7 +62,7 @@ int main(int argc, char** argv) {
   cerr << "transform[gt]: " << endl << X_gt.matrix() << endl;
   cerr << "build_tree (moving)" << endl;
   t_start=getTime();
-  KDTreeCPUType moving_tree_cpu(moving_container);
+  KDTreeCPUType moving_tree_cpu(moving_container, flat_policy);
   cerr << "time: " << getTime()-t_start << endl;
 
   // cerr << "computing permutation" << endl;

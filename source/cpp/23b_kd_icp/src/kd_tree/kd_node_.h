@@ -2,6 +2,8 @@
 #include "cuda_common/cuda_common.h"
 #include <Eigen/Core>
 
+enum KDNodeLabel {IsNode=0, IsBadLeaf=1, IsGoodLeaf=2};
+
 // this one here is flattened and ready for CUDA
 template <typename PointType_>
 struct KDNode_{
@@ -10,6 +12,7 @@ struct KDNode_{
   using Scalar=typename PointType_::Scalar;
   static constexpr int Dim=PointType::RowsAtCompileTime;
   using KDNode=KDNode_<PointType>;
+  using CovarianceType=Eigen::Matrix<Scalar, Dim, Dim>;
 
   PointType _mean=PointType::Zero();
   PointType _direction=PointType::Zero(); // direction or normal (in case of leaf)
@@ -50,21 +53,18 @@ struct KDNode_{
   }
 
 
-  __CUDA_EXPORT_INLINE__
   size_t splitRange(PointType* _points) const;
   
+  template <typename LabelPolicy_>
   inline bool label(const PointType* points,
-                    const int min_points,
-                    const int max_points,
-                    const Scalar min_eigenvalue,
-                    const Scalar normal_eigenratio);
-    
+                    const LabelPolicy_& policy);
+  
+  template <typename LabelPolicy_>
   KDNode_(PointType* points,
           KDNode* nodes,
           int& idx,
           size_t start_range, size_t end_range,
-          int min_points, int max_points,
-          float min_eigenvalue, float normal_eigenratio);
+          const LabelPolicy_& policy);
     
   __CUDA_EXPORT_INLINE__ KDNode_(){}
 };
@@ -80,3 +80,4 @@ inline KDNode_<PointType_> operator*(const Eigen::Transform<typename PointType_:
                               
 template <typename PointType_>
 std::ostream& operator << (std::ostream&, const KDNode_<PointType_>&);
+

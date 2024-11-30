@@ -27,19 +27,17 @@ struct KDTreeCPU_: public KDTree_<PointType_>{
     size_t count=KDTreeType::selectNodes(&dest[0], predicate);
     dest.resize(count);
   }
-  
+
+  template <typename PolicyType_>
   KDTreeCPU_(PointsVectorType& points,
-             int min_points=5,
-             int max_points=10,
-             float min_eigenvalue=1e-3,
-             float normal_eigenratio=1e-2):
+             const PolicyType_& policy):
     _points_storage(points){
     this->_points_ptr=&_points_storage[0];
     this->_num_points=_points_storage.size();
     _nodes_storage.resize(_points_storage.size());
     this->_nodes_ptr=&_nodes_storage[0];
     int idx=0;
-    _nodes_storage[0]=KDNode(this->_points_ptr, this->_nodes_ptr, idx, 0, this->_num_points, min_points, max_points, min_eigenvalue, normal_eigenratio);
+    _nodes_storage[0]=KDNode(this->_points_ptr, this->_nodes_ptr, idx, 0, this->_num_points, policy);
     _nodes_storage.resize(idx+1);
     this->_nodes_ptr=&_nodes_storage[0];
     this->_num_nodes=_nodes_storage.size();

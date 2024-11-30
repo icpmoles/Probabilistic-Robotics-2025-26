@@ -30,12 +30,9 @@ size_t KDNode_<PointType_>::splitRange(PointType_* _points) const{
 //                 the normal is reoriented towards the origin
   
 template <typename PointType_>
+template <typename LabelPolicy_>
 bool KDNode_<PointType_>::label(const PointType_* points,
-                                        const int min_points,
-                                        const int max_points,
-                                        const Scalar min_eigenvalue,
-                                        const Scalar normal_eigenratio) {
-  using CovarianceType=Eigen::Matrix<Scalar, Dim, Dim>;
+                                const LabelPolicy_& policy) {
 
   KahanAdder_<PointType> point_accumulator;
   KahanAdder_<CovarianceType> covariance_accumulator;
@@ -50,75 +47,59 @@ bool KDNode_<PointType_>::label(const PointType_* points,
   _mean=point_accumulator.sum()/size();
   CovarianceType cov=covariance_accumulator.sum()*(1./size());
   cov-=_mean*_mean.transpose();
-
   // too small to make statistics
-  if (size()<min_points) {
+  if (size()<Dim) {
     _direction.setZero();
     return false;
   }
-
   static Eigen::SelfAdjointEigenSolver<CovarianceType> eig;
   eig.computeDirect(cov);
-    
-  // if too many points we split further
-  if (size()>=max_points) {
+  KDNodeLabel type=policy(*this, eig.eigenvalues(), eig.eigenvectors());
+  switch(type) {
+  case IsNode:
     _direction=eig.eigenvectors().col(Dim-1);
     return true;
-  }
-
-  // could be a leaf, we check for the flatness
-  const Scalar lambda_max=eig.eigenvalues()(Dim-1);
-  const Scalar lambda_min=eig.eigenvalues()(0);
-
-  // degenerated leaf (tempted to blast)
-  if (lambda_max<min_eigenvalue) {
+  case IsBadLeaf:
     _direction.setZero();
     return false;
-  }
-    
-  const Scalar eigenratio=lambda_min/lambda_max;
-  if (eigenratio<normal_eigenratio) {
-    // is flat make it a proper leaf
+  case IsGoodLeaf:
     _direction=eig.eigenvectors().col(0);
     if (_mean.dot(_direction)>0)
       _direction=-_direction;
     return false;
-  } else {
-    _direction=eig.eigenvectors().col(Dim-1);
-    return true;
+  default:
+    throw std::runtime_error ("AAARGH");
   }
 }
 
 template <typename PointType_>
+template <typename LabelPolicy_>
 KDNode_<PointType_>::KDNode_(PointType_* points,
-                                   KDNode* nodes,
-                                   int& idx,
-                                   size_t start_range, size_t end_range,
-                                   int min_points, int max_points,
-                                   float min_eigenvalue, float normal_eigenratio):
+                             KDNode* nodes,
+                             int& idx,
+                             size_t start_range, size_t end_range,
+                             const LabelPolicy_& policy):
   _idx_left(-1),
   _idx_right(-1)
 {
   using namespace std;
   _idx_start=start_range;
   _idx_end=end_range;
-  if (! label(points, min_points, max_points, min_eigenvalue, normal_eigenratio))
+  if (! label(points, policy))
     return;
   auto middle=splitRange(points);
   //cerr << "(n: " << idx;
   ++idx;
   _idx_left=idx;
   nodes[_idx_left]=KDNode(points, nodes, idx,
-                          _idx_start, middle,
-                          min_points, max_points,
-                          min_eigenvalue, normal_eigenratio);
+                                        _idx_start, middle,
+                                        policy);
   //cerr << "|";
   ++idx;
   _idx_right=idx;
   nodes[_idx_right]=KDNode(points, nodes, idx,
-                           middle, _idx_end,
-                           min_points, max_points,
-                           min_eigenvalue, normal_eigenratio);
+                                         middle, _idx_end,
+                                         policy);
   //cerr <<") ";
 }
 
