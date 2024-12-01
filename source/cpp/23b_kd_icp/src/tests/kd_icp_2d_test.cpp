@@ -17,13 +17,13 @@ int main(int argc, char** argv) {
   size_t n_lines=10;
   Scalar resolution=0.05;
   Scalar range=20.f;
+  int min_points_in_leaf=5;
+  int min_normal_incidence=0.1;
+
   PointsVectorType fixed_container;
 
-  int min_points_in_leaf=10;
   IsLeafPredicate<KDNodeType> isLeaf;
-  IsGoodLeafPredicate<KDNodeType> isGoodLeaf(min_points_in_leaf);
-  IsBadLeafPredicate<KDNodeType> isBadLeaf(min_points_in_leaf);
-
+  IsGoodLeafPredicate<KDNodeType> isGoodLeaf(min_points_in_leaf, min_normal_incidence);
   FlatLeafPolicy_<KDNodeType> flat_policy;
   
   // instantiate icp;
@@ -44,7 +44,13 @@ int main(int argc, char** argv) {
   cerr << "time: " << getTime()-t_start << endl;
   cerr << "num_nodes: " << fixed_tree_cpu.numNodes() << endl;
   cerr << "num_leaves: " << fixed_tree_cpu.countNodes(isLeaf) << endl;
-  cerr << "bad_leaves: " << fixed_tree_cpu.countNodes(isBadLeaf) << endl;
+  cerr << "good_leaves: " << fixed_tree_cpu.countNodes(isGoodLeaf)<< endl;
+
+  
+  cerr << "pruning (fixed)" << endl;
+  fixed_tree_cpu.prune(isGoodLeaf);
+  cerr << "num_nodes: " << fixed_tree_cpu.numNodes() << endl;
+  cerr << "num_leaves: " << fixed_tree_cpu.countNodes(isLeaf) << endl;
   cerr << "good_leaves: " << fixed_tree_cpu.countNodes(isGoodLeaf)<< endl;
 
   PerturbationType x_gt;
@@ -62,16 +68,16 @@ int main(int argc, char** argv) {
   t_start=getTime();
   KDTreeCPUType moving_tree_cpu(moving_container, flat_policy);
   cerr << "time: " << getTime()-t_start << endl;
-
-  // cerr << "computing permutation" << endl;
-  // bf_perm=moving_tree_cpu.breadthFirstPermutation();
-  // moving_tree_cpu.applyPermutation(bf_perm);
   
   cerr << "num_nodes: " << moving_tree_cpu.numNodes() << endl;
   cerr << "num_leaves: " << moving_tree_cpu.countNodes(isLeaf) << endl;
-  cerr << "bad_leaves: " << moving_tree_cpu.countNodes(isBadLeaf) << endl;
   cerr << "good_leaves: " << moving_tree_cpu.countNodes(isGoodLeaf)<< endl;
 
+  cerr << "pruning (moving)" << endl;
+  moving_tree_cpu.prune(isGoodLeaf);
+  cerr << "num_nodes: " << moving_tree_cpu.numNodes() << endl;
+  cerr << "num_leaves: " << moving_tree_cpu.countNodes(isLeaf) << endl;
+  cerr << "good_leaves: " << moving_tree_cpu.countNodes(isGoodLeaf)<< endl;
 
   KDTreeCUDA_<PointType> fixed_tree_cuda(fixed_tree_cpu, isGoodLeaf);
   KDTreeCUDA_<PointType> moving_tree_cuda(moving_tree_cpu, isGoodLeaf);

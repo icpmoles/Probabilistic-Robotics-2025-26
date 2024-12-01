@@ -26,13 +26,13 @@ size_t KDTree_<PointType>::searchFast(const PointType& v) const {
 
 
 template <typename PointType_>
-std::vector<size_t> KDTree_<PointType_>::breadthFirstPermutation() const  {
-  std::vector<size_t> permutation;
+std::vector<int> KDTree_<PointType_>::breadthFirstPermutation() const  {
+  std::vector<int> permutation;
   if (! numNodes())
     return permutation;
   permutation.resize(numNodes());
   size_t pos=0;
-  std::deque<size_t> frontier;
+  std::deque<int> frontier;
   frontier.push_back(0);
   while (! frontier.empty()) {
     int current_idx=frontier.front();
@@ -45,5 +45,6 @@ std::vector<size_t> KDTree_<PointType_>::breadthFirstPermutation() const  {
     if (n._idx_right>=0)
       frontier.push_back(n._idx_right);
   }
+  permutation.resize(pos);
   return permutation;
 }

@@ -26,28 +26,7 @@ struct IsGoodLeafPredicate {
 };
 
 template <typename KDNodeType>
-struct IsBadLeafPredicate {
-  using Scalar=typename KDNodeType::Scalar;
-  const size_t min_points;
-  const Scalar normal_incidence_cos;
-
-  __CUDA_EXPORT_INLINE__
-  IsBadLeafPredicate(size_t mp=10, Scalar ni=0.1f): min_points(mp), normal_incidence_cos(ni){}
-    
-  __CUDA_EXPORT_INLINE__
-  bool operator()(const KDNodeType& n) const {
-    if (! n.isLeaf())
-      return false;
-    if (! n.hasNormal())
-      return true;
-    Scalar normal_incidence = n._mean.dot(n._direction);
-    return fabs(normal_incidence) < normal_incidence_cos;
-  }
-};
-
-template <typename KDNodeType>
 struct IsLeafPredicate {
-
   __CUDA_EXPORT_INLINE__
   bool operator()(const KDNodeType& n) const {
     return n.isLeaf();

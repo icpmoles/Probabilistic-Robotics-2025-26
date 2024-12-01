@@ -22,7 +22,6 @@ struct KD_ICP_: public TraitsType_ {
   Scalar damping=1;
   Scalar max_error=10;
   Scalar min_normal_cos=cos(25./180.*M_PI);
-  int min_points_in_leaf=10;
   int min_good_measurements=10;
 
   // outputs

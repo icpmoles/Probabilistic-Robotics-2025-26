@@ -43,5 +43,22 @@ struct KDTreeCPU_: public KDTree_<PointType_>{
     this->_num_nodes=_nodes_storage.size();
   }
   
-  void applyPermutation(const std::vector<size_t>& permutation);
+  void applyPermutation(const std::vector<int>& permutation);
+
+  template <typename PredicateType_>
+  int prune(const PredicateType_& predicate) {
+    if (! this->numNodes())
+      return 0;
+    int new_root=KDTree_<PointType_>::prune(0, predicate);
+    if (new_root<0) {
+      this->_num_nodes=0;
+      _nodes_storage.clear();
+      this->_nodes_ptr=0;
+    }
+    
+    auto perm=this->breadthFirstPermutation();
+    applyPermutation(perm);
+    return perm.size();
+  }
+
 };

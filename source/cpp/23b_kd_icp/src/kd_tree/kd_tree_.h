@@ -25,7 +25,7 @@ struct KDTree_{
   
   inline size_t numNodes() const {return _num_nodes;}
       
-  std::vector<size_t> breadthFirstPermutation() const;
+  std::vector<int> breadthFirstPermutation() const;
 
   template <typename PredicateType_>
   size_t countNodes(const PredicateType_& predicate) const {
@@ -70,5 +70,31 @@ struct KDTree_{
     }
     return os;
   }
+
+  template <typename PredicateType_>
+  int prune(int idx, const PredicateType_& predicate) {
+    using namespace std;
+    if (! numNodes())
+      return false;
+    KDNode& n=_nodes_ptr[idx];
+    if (n.isLeaf()) {
+      if (predicate(n))
+        return idx;
+      else
+        return -1;
+    }
+    if (n._idx_left>=0) {
+      n._idx_left=prune(n._idx_left, predicate);
+    }
+    if (n._idx_right>=0) {
+      n._idx_right=prune(n._idx_right, predicate);
+    }
+    if (n.isLeaf()){
+      n._direction.setZero();
+      return -1;
+    } 
+    return idx;
+  }
+
 };
 

@@ -9,7 +9,7 @@ using namespace std;
 template <typename TraitsType_>
 void KD_ICP_CPU_<TraitsType_>::setMoving(const KDTreeType& moving) {
   this->moving_tree=&moving;
-  this->moving_tree->selectNodes(moving_leaves_storage, IsGoodLeafPredicate<KDNodeType>(this->min_points_in_leaf));
+  this->moving_tree->selectNodes(moving_leaves_storage, IsLeafPredicate<KDNodeType>());
   this->moving_leaves=&moving_leaves_storage[0];
   this->num_moving_leaves=moving_leaves_storage.size();
 }
@@ -34,7 +34,6 @@ void KD_ICP_CPU_<TraitsType_>::buildQuadraticForm() {
   this->num_bad=0;
   this->num_err_normal=0;
   this->num_err_fn=0;
-  IsGoodLeafPredicate<KDNodeType> isGoodLeaf(this->min_points_in_leaf);
   for (const KDNodeType* mov=this->moving_leaves;
        mov<this->moving_leaves+this->num_moving_leaves; ++mov) {
     const auto& moving_leaf=*mov;
@@ -44,15 +43,20 @@ void KD_ICP_CPU_<TraitsType_>::buildQuadraticForm() {
 
     // search in the tree a leave matching the query
     int aux_idx=0;
-    while (! this->fixed_tree->_nodes_ptr[aux_idx].isLeaf()) {
+    while (aux_idx>=0 && ! this->fixed_tree->_nodes_ptr[aux_idx].isLeaf()) {
       const auto& aux=this->fixed_tree->_nodes_ptr[aux_idx];
       aux_idx = aux.whichSide(p_moving) ? aux._idx_left : aux._idx_right;
     }
-    const auto& aux=this->fixed_tree->_nodes_ptr[aux_idx];
-    if (! isGoodLeaf(aux)) {
+    if (aux_idx<0) {
       ++this->num_bad;
       continue;
     }
+    const auto& aux=this->fixed_tree->_nodes_ptr[aux_idx];
+    // if (aux._direction.squaredNorm()<1e-3) {
+    //   throw std::runtime_error("please prune the bad leaves from the tree before calling icp");
+    //   ++this->num_bad;
+    //   continue;
+    // }
     // extract mean and normal (cosmesis)
     const auto& p_fixed=aux._mean;
     const auto& n_fixed=aux._direction;

@@ -5,19 +5,22 @@ int main(int argc, char** argv) {
     cerr << "usage: " << argv[0] << " -gnu | gnuplot" << endl;
     cerr << "or nothing if you want to see it Scalaring" << endl;
   }
-  size_t n_items=8;
-  Scalar resolution=0.1;
+  size_t n_items=10;
+  Scalar resolution=0.05;
   Scalar range=20.f;
-  PointsVectorType fixed_container;
+  int min_points_in_leaf=4;
+  int max_points_in_leaf=8;
+  int min_normal_incidence=0.1;
 
-  int min_points_in_leaf=10;
   IsLeafPredicate<KDNodeType> isLeaf;
-  IsGoodLeafPredicate<KDNodeType> isGoodLeaf(min_points_in_leaf);
-  IsBadLeafPredicate<KDNodeType> isBadLeaf(min_points_in_leaf);
-
+  IsGoodLeafPredicate<KDNodeType> isGoodLeaf(min_points_in_leaf, min_normal_incidence);
   FlatLeafPolicy_<KDNodeType> flat_policy;
+  flat_policy.min_points=min_points_in_leaf;
+  flat_policy.max_points=max_points_in_leaf;
   
   cerr << "generate samples (fixed)" << endl;
+
+  PointsVectorType fixed_container;
   double t_start=getTime();
   generateScene(fixed_container, range, resolution, n_items);
     
@@ -30,7 +33,12 @@ int main(int argc, char** argv) {
   cerr << "time: " << getTime()-t_start << endl;
   cerr << "num_nodes: " << fixed_tree_cpu.numNodes() << endl;
   cerr << "num_leaves: " << fixed_tree_cpu.countNodes(isLeaf) << endl;
-  cerr << "bad_leaves: " << fixed_tree_cpu.countNodes(isBadLeaf) << endl;
+  cerr << "good_leaves: " << fixed_tree_cpu.countNodes(isGoodLeaf)<< endl;
+
+  cerr << "pruning (fixed)" << endl;
+  fixed_tree_cpu.prune(isGoodLeaf);
+  cerr << "num_nodes: " << fixed_tree_cpu.numNodes() << endl;
+  cerr << "num_leaves: " << fixed_tree_cpu.countNodes(isLeaf) << endl;
   cerr << "good_leaves: " << fixed_tree_cpu.countNodes(isGoodLeaf)<< endl;
 
   PerturbationType x_gt;
@@ -57,7 +65,12 @@ int main(int argc, char** argv) {
 
   cerr << "num_nodes: " << moving_tree_cpu.numNodes() << endl;
   cerr << "num_leaves: " << moving_tree_cpu.countNodes(isLeaf) << endl;
-  cerr << "bad_leaves: " << moving_tree_cpu.countNodes(isBadLeaf) << endl;
+  cerr << "good_leaves: " << moving_tree_cpu.countNodes(isGoodLeaf)<< endl;
+
+  cerr << "pruning (moving)" << endl;
+  moving_tree_cpu.prune(isGoodLeaf);
+  cerr << "num_nodes: " << moving_tree_cpu.numNodes() << endl;
+  cerr << "num_leaves: " << moving_tree_cpu.countNodes(isLeaf) << endl;
   cerr << "good_leaves: " << moving_tree_cpu.countNodes(isGoodLeaf)<< endl;
 
 
@@ -84,14 +97,32 @@ int main(int argc, char** argv) {
   cerr << "icp instantiated " << endl;
   if (dump_gnuplot)
     dumpGnuplot(fixed_tree_cpu, moving_tree_cpu, isGoodLeaf, icp.X);
+  double time;
   while (1) {
     char c;
     cin >> c;
-    t_start=getTime();
-    int result_cpu = icp.oneRound();
+    int num_rounds=1;
+    if (c=='r'){
+      cerr << "insert number of rounds" << endl;
+      cin >> num_rounds;
+      num_rounds=abs(num_rounds);
+      cerr << "running for " << num_rounds << " rounds" << endl;
+      t_start=getTime();
+      for (int i=0; i<num_rounds; ++i) {
+        bool result_cpu = icp.oneRound();
+        ++iteration_num;
+        if (! result_cpu)
+          break;
+      }
+      time=getTime()-t_start;
+    } else {
+      t_start=getTime();
+      bool result_cpu = icp.oneRound();
+      ++iteration_num;
+      time=getTime()-t_start;
+    }
+    cerr << "Time: " << (getTime()-t_start)/num_rounds << endl;
     icp.printStatus(cerr);
-    cerr << "Time: " << getTime()-t_start << endl;
-    ++iteration_num;
     if (dump_gnuplot)
       dumpGnuplot(fixed_tree_cpu, moving_tree_cpu, isGoodLeaf, icp.X);
     cerr << "press a key" << endl;

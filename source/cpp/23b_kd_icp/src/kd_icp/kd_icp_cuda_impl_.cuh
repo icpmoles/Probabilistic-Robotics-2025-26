@@ -1,7 +1,7 @@
 #include "kd_icp_cuda_.h"
 #include "cuda_common/reduce.h"
 #include "cuda_common/reduce_impl.cu"
-#include "kd_icp_ws_item.cuh"
+#include "kd_icp_ws_item_.cuh"
 #include <iostream>
 
 using namespace std;
@@ -76,14 +76,12 @@ __global__ void KD_ICP_kernel(KDICPWsItem_<TraitsType_>* ws,
                               const typename KD_ICP_CUDA_<TraitsType_>::KDTreeType * fixed ,
                               const typename KD_ICP_CUDA_<TraitsType_>::KDTreeType * moving,
                               const typename KD_ICP_CUDA_<TraitsType_>::IsometryType X,
-                              int min_points_in_leaf,
                               typename TraitsType_::Scalar min_normal_cos,
                               typename TraitsType_::Scalar max_error,
                               typename TraitsType_::Scalar kernel_threshold){
   
   using KDNodeType = typename KD_ICP_CUDA_<TraitsType_>::KDNodeType;
   using Scalar     = typename TraitsType_::Scalar;
-  const IsGoodLeafPredicate<KDNodeType> isGoodLeaf(min_points_in_leaf);
 
   int tid = threadIdx.x + blockIdx.x * blockDim.x;
   if (fixed->_num_nodes<=0)
@@ -102,17 +100,22 @@ __global__ void KD_ICP_kernel(KDICPWsItem_<TraitsType_>* ws,
   //const auto p_moving=X*moving_leaf._mean;
   //const auto n_moving=X.linear()*moving_leaf._direction;
   int aux_idx=0;
-  while(! fixed->_nodes_ptr[aux_idx].isLeaf()) {
+  while(aux_idx>=0 && ! fixed->_nodes_ptr[aux_idx].isLeaf()) {
     const auto& aux=fixed->_nodes_ptr[aux_idx];
     aux_idx = aux.whichSide(p_moving) ? aux._idx_left : aux._idx_right;
     //printf(".");
   }
-  //printf("tid: %d, m: %d, f: %d\n", tid, leaf_idx, aux_idx);
-  const auto& aux=fixed->_nodes_ptr[aux_idx];
-  if (! isGoodLeaf(aux)) {
-    dest->is_bad=1; // bad leaf;
+  if (aux_idx<0) {
+    dest->is_bad=1;
     return;
   }
+  //printf("tid: %d, m: %d, f: %d\n", tid, leaf_idx, aux_idx);
+  const auto& aux=fixed->_nodes_ptr[aux_idx];
+  // if (aux._direction.squaredNorm()<1e-3) {
+  //   printf("please prune the bad leaves from the tree before calling icp");
+  //   dest->is_bad=1; // bad leaf;
+  //   return;
+  // }
   // extract mean and normal (cosmesis)
   const auto& p_fixed=aux._mean;
   const auto& n_fixed=aux._direction;
@@ -154,7 +157,6 @@ void KD_ICP_CUDA_<TraitsType_>::buildQuadraticForm() {
                                          _fixed->_device_self,
                                          _moving->_device_self,
                                          this->X,
-                                         this->min_points_in_leaf,
                                          this->min_normal_cos,
                                          this->max_error,
                                          this->kernel_threshold);
