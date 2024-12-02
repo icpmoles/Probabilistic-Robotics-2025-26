@@ -19,7 +19,7 @@ struct KD_ICP_2D_Traits {
   using CoefficientType        = Eigen::Matrix<Scalar, PerturbationDim, 1>;
   // parameters
 
-  
+  //boxplus
   static inline Eigen::Transform<Scalar, 2, Eigen::Isometry> v2t(const PerturbationType& dx) {
     IsometryType dX=IsometryType::Identity();
     const Scalar& dth=dx(2);
@@ -36,8 +36,6 @@ struct KD_ICP_2D_Traits {
   //  0: ok
   // -1: normals too different
   // -2: error too large
-
-  
   __CUDA_EXPORT_INLINE__
   static int errorAndJacobian(Scalar& error,
                               JacobianType& J,

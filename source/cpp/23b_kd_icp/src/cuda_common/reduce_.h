@@ -27,6 +27,18 @@ struct OpMin{
 };
 
 
+/**
+   This struct implements a reduction algorithm, that
+   can be used for max, min, or accumulation.
+   To use:
+   1. Create an instance specifying the type of the item.
+      The template arguments are:
+      - The type
+      - The size of the reduction at every round
+      
+   2. initialize the buffer by calling the init method
+   3. call reduce<operator>(src, size). This returns the value
+ */
 
 template <typename T, int ChunkSize=16>
 struct Reduce_{

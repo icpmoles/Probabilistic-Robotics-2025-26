@@ -1,6 +1,12 @@
 #pragma once
 #include "kd_tree_.h"
 
+/**
+   kd tree cpu class.
+   In this implementation the tree can be buil from points only in CPU and then copied on GPU.
+   The CPU tree has a storage for the nodes as std::vector, and stores a reference to the points
+ */
+
 template <typename PointType_>
 struct KDTreeCPU_: public KDTree_<PointType_>{
   using PointType  = PointType_;
@@ -14,6 +20,7 @@ struct KDTreeCPU_: public KDTree_<PointType_>{
   PointsVectorType& _points_storage;
   NodesVectorType _nodes_storage;
 
+  
   template <typename PredicateType_>
   void selectNodeIndices(std::vector<size_t>& dest, const PredicateType_& predicate) const {
     dest.resize(KDTreeType::numNodes());
@@ -28,6 +35,7 @@ struct KDTreeCPU_: public KDTree_<PointType_>{
     dest.resize(count);
   }
 
+  /**constructs a tree from an array of points based on the policy*/
   template <typename PolicyType_>
   KDTreeCPU_(PointsVectorType& points,
              const PolicyType_& policy):
@@ -42,9 +50,18 @@ struct KDTreeCPU_: public KDTree_<PointType_>{
     this->_nodes_ptr=&_nodes_storage[0];
     this->_num_nodes=_nodes_storage.size();
   }
-  
+
+  /**applies a permutation to the nodes
+     perm[i]=j means that after applying the permutation
+     the node at pos[i] will be the one that before was at position j
+   */
   void applyPermutation(const std::vector<int>& permutation);
 
+  /**
+     applies a pruning predicate that asserts only for the leaves to be retained
+     and suppresses all nodes that lead to a bad subtree.
+     The resulting tree is smaller or equal to the original one
+   */
   template <typename PredicateType_>
   int prune(const PredicateType_& predicate) {
     if (! this->numNodes())

@@ -1,6 +1,12 @@
 #pragma once
 #include "cuda_common/cuda_common.h"
 
+// Workspace item to store the result of one cuda kernel
+// that evaluates a point
+// it stores the state of J'J and J'b, chi2, and the status variables
+// the data are packed to eliminate the redundant symmetric
+// values in H and speed up the computation
+
 template <typename TraitsType_>
 struct KDICPWsItem_ {
   using Scalar              =  typename TraitsType_::Scalar;
@@ -61,6 +67,7 @@ struct KDICPWsItem_ {
   }
 
 
+  // sum to self (used in reduction)
   __host__ __device__ __forceinline__
   ThisType& operator+=(const ThisType& other) {
     accumulator+=other.accumulator;
@@ -72,7 +79,7 @@ struct KDICPWsItem_ {
     return *this;
   }
 
-
+  // sum (probably not used_
   __host__ __device__ __forceinline__
   ThisType operator+(const ThisType& other) const {
     ThisType returned=*this;

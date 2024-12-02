@@ -6,6 +6,14 @@
 template<typename TraitsType_>
 struct KD_ICP_CUDAWorkspace_;
 
+// cuda implementation of KD_ICP, specializes the base class
+// and operates on KDTrees on GPU
+// usage:
+// 1. create an instance
+// 2. assign a moving and a fixed (setMoving, setFixed)
+// 3. set an initial guess in X
+// 4. start calling oneRound for each iteration;
+
 template <typename TraitsType_>
 struct KD_ICP_CUDA_: public KD_ICP_<TraitsType_> {
   using TraitsType=TraitsType_;

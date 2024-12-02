@@ -19,7 +19,7 @@ struct KD_ICP_3D_Traits {
   using HessianType            = Eigen::Matrix<Scalar, PerturbationDim, PerturbationDim>;
   using CoefficientType        = Eigen::Matrix<Scalar, PerturbationDim, 1>;
 
-
+  //boxplus
   static inline Eigen::Transform<Scalar, 3, Eigen::Isometry> v2t(const Eigen::Matrix<Scalar, 6, 1>& dx) {
     Scalar qx=dx(3);
     Scalar qy=dx(4);
@@ -63,20 +63,12 @@ struct KD_ICP_3D_Traits {
                               Scalar min_normal_cos,
                               Scalar max_error){
     
-    if (n_fixed.dot(n_moving) < min_normal_cos) {
-      // #ifdef __CUDACC_
-      // printf("normal: %f, threshold: %f\n", n_fixed.dot(n_moving), min_normal_cos);
-      // #endif
+    if (n_fixed.dot(n_moving) < min_normal_cos) 
       return -1;
-    }
 
     error=(p_moving-p_fixed).dot(n_moving+n_fixed);
-    if (fabs(error)>max_error) {
-      // #ifdef __CUDACC_
-      // printf("error: %f, threshold: %f\n", fabs(error), max_error);
-      // #endif
+    if (fabs(error)>max_error) 
       return -2;
-    }
 
     J.block<1,3>(0,0)=(n_moving+n_fixed).transpose();
     J.block<1,3>(0,3)=2*(p_moving.cross(n_fixed)+p_fixed.cross(n_moving)).transpose();

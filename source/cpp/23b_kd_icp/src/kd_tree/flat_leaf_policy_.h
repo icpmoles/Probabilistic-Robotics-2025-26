@@ -1,6 +1,13 @@
 #pragma once
 #include "kd_node_.h"
 
+/**
+   Label policy to classify a node (Node, Leaf, BadLeaf)
+   Used in tree construction
+   A good leaf is a leaf having size > min_points and < max_points
+   with a flat and well determined covariance
+   Also the incidence should be good to determine a stable normal
+ */
 template <typename KDNodeType_>
 struct FlatLeafPolicy_{
   using KDNodeType=KDNodeType_;
@@ -8,11 +15,12 @@ struct FlatLeafPolicy_{
   using CovarianceType=typename KDNodeType::CovarianceType;
   using PointType=typename KDNodeType::PointType;
   static constexpr int Dim=KDNodeType::Dim;
-  Scalar min_points=5;
-  Scalar max_points=10;
-  Scalar normal_incidence_cos=-1;
-  Scalar eigenvalue_threshold=1e-3;
-  Scalar normal_eigenratio=1e-2;
+  
+  Scalar min_points=5; // if less than these bad leaf
+  Scalar max_points=10; // if more than these is a node
+  Scalar normal_incidence_cos=0.1; //if incidence below this treshold the normal is not well defined (bad leaf)
+  Scalar eigenvalue_threshold=1e-3; //if the max eigenval of covariance below this, bad leaf
+  Scalar normal_eigenratio=1e-2; // if lambda_min/lambda_max above this the covariance is not flat enough. If size()>min_points it becomes a node
   
   // returns a pair
   // the first tells if the node is a leaf

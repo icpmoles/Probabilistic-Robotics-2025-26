@@ -2,6 +2,14 @@
 #include "kd_icp_.h"
 #include "kd_tree/kd_tree_cpu_.h"
 
+// cpu implementation of KD_ICP, specializes the base class
+// and operates on KDTrees on cpu
+// usage:
+// 1. create an instance
+// 2. assign a moving anf a fixed (setMoving, setFixed)
+// 3. set an initial guess in X
+// 4. start calling oneRound for each iteration;
+
 template <typename TraitsType_>
 struct KD_ICP_CPU_: public KD_ICP_<TraitsType_> {
   using TraitsType=TraitsType_;
@@ -16,7 +24,7 @@ struct KD_ICP_CPU_: public KD_ICP_<TraitsType_> {
   using CoefficientType     = typename TraitsType::CoefficientType;
 
   using KDTreeType          = KDTreeCPU_<PointType>;
-  const KDTreeType* fixed_tree=0;
+  const KDTreeType* fixed_tree=0; 
   const KDTreeType* moving_tree=0;
 
   using PointsVectorType = std::vector<PointType>;

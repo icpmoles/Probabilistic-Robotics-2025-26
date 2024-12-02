@@ -1,17 +1,18 @@
 #include "kd_icp_cuda_.h"
-#include "cuda_common/reduce.h"
-#include "cuda_common/reduce_impl.cu"
+#include "cuda_common/reduce_.h"
+#include "cuda_common/reduce_impl_.cuh"
 #include "kd_icp_ws_item_.cuh"
 #include <iostream>
 
 using namespace std;
 
+// CUDA workspace class 
 template<typename TraitsType_>
 struct KD_ICP_CUDAWorkspace_ {
   using WSItem=KDICPWsItem_<TraitsType_>;
   WSItem* _items=0;
   size_t  _items_capacity=0;
-  Reduce_<WSItem, 2> _ws_adder;
+  Reduce_<WSItem, 2> _ws_adder; // reduction to accumulate the elements of the wspace
   
   void resize(int num_items){
     if (num_items>_items_capacity) {
@@ -55,6 +56,10 @@ void KD_ICP_CUDA_<TraitsType_>::setFixed(const KDTreeType& fixed){
 }
 
 
+/**
+   This version of eigen does not deal well with transformations
+   had to to my own ISO*point
+ */
 template <bool RotateOnly, typename TransformType, typename PointType>
 __CUDA_EXPORT_INLINE__
 PointType applyIsometry_(const TransformType& X, const PointType& p) {
@@ -70,6 +75,10 @@ PointType applyIsometry_(const TransformType& X, const PointType& p) {
       returned(r)+=X.matrix()(r,c)*p(c);
   return returned;
 }
+
+// kernel that searches in the tree and updates the ws
+// it does a binary search in the tree and stores in ws[tid] the outcome of the processing
+// of the measurement
 
 template <typename TraitsType_>
 __global__ void KD_ICP_kernel(KDICPWsItem_<TraitsType_>* ws,

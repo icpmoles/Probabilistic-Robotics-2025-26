@@ -3,6 +3,12 @@
 #include "kd_tree/kd_tree_.h"
 #include "kd_tree/kd_tree_predicates_.h"
 
+/**
+   mother of all KD_ICP implementations (2d, 3d)
+   To instantiate an implementation build it on a traits class (see 2d/3d)
+   That specifies the type of points and how to compute error and jacobian
+   THE TREE SHOULD BE PRUNED WITH A GOOD LEAF PREDICATE
+ */
 template <typename TraitsType_>
 struct KD_ICP_: public TraitsType_ {
   // inner types
@@ -18,10 +24,13 @@ struct KD_ICP_: public TraitsType_ {
   using CoefficientType     = typename TraitsType::CoefficientType;
     
   //parameters
-  Scalar kernel_threshold=0.1;
-  Scalar damping=1;
-  Scalar max_error=10;
-  Scalar min_normal_cos=cos(25./180.*M_PI);
+  Scalar kernel_threshold=0.1;  // points with chi2>than that are kernelized and counted as outliers
+  Scalar damping=1;             // damping dx=(H+damping*I)\-b
+
+  Scalar max_error=10;          // measurements with an error > than this are dropped and counted as num_err_normal
+
+  Scalar min_normal_cos=cos(25./180.*M_PI); // points with normals whose dot product is below this are dropped and counted as num_err_normal
+
   int min_good_measurements=10;
 
   // outputs
@@ -41,11 +50,18 @@ struct KD_ICP_: public TraitsType_ {
   KDNodeType* moving_leaves=0;
   size_t      num_moving_leaves=0;
 
+  // constructs the wuadratic problem and updates the cached variables (H,b and num_*
+  // delegated to the specific implementation
   virtual void buildQuadraticForm()=0;
+
+  // if num_measurements > min_good_measurements computes dx and applies the
+  // perturbation
   bool oneRound();
 
+  // prints the status
   std::ostream& printStatus(std::ostream& os);
 
+  // good old dtor (cleanup)
   virtual ~KD_ICP_();
 };
 
