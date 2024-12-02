@@ -18,15 +18,16 @@ int main(int argc, char** argv) {
   Scalar resolution=0.05;
   Scalar range=20.f;
   int min_points_in_leaf=4;
-  int min_normal_incidence=0.1;
+  int max_points_in_leaf=8;
+  float min_normal_incidence=0.1;
   
   PointsVectorType fixed_container;
-  IsLeafPredicate<KDNodeType> isLeaf;
-  IsGoodLeafPredicate<KDNodeType> isGoodLeaf(min_points_in_leaf, min_normal_incidence);
+  IsLeafPredicate_<KDNodeType> isLeaf;
+  IsGoodLeafPredicate_<KDNodeType> isGoodLeaf(min_points_in_leaf, min_normal_incidence);
   FlatLeafPolicy_<KDNodeType> flat_policy;
-  flat_policy.min_points=4;
-  flat_policy.max_points=8;
-
+  flat_policy.min_points=min_points_in_leaf;
+  flat_policy.max_points=max_points_in_leaf;
+  flat_policy.min_normal_incidence=min_normal_incidence;
   // instantiate icp;
   ICPCUDAType icp_cuda;
   ICPCPUType  icp_cpu;
@@ -34,7 +35,6 @@ int main(int argc, char** argv) {
   cerr << "generate samples (fixed)" << endl;
   double t_start=getTime();
   generateScene(fixed_container, range, resolution, n_lines);
-  //fixed_container.resize(1000);
     
   cerr << "num_points: " << fixed_container.size() << endl;
   cerr << "time: " << getTime()-t_start << endl;
@@ -82,8 +82,8 @@ int main(int argc, char** argv) {
   cerr << "good_leaves: " << moving_tree_cpu.countNodes(isGoodLeaf)<< endl;
 
 
-  KDTreeCUDA_<PointType> fixed_tree_cuda(fixed_tree_cpu, isGoodLeaf);
-  KDTreeCUDA_<PointType> moving_tree_cuda(moving_tree_cpu, isGoodLeaf);
+  KDTreeCUDA_<PointType> fixed_tree_cuda(fixed_tree_cpu);
+  KDTreeCUDA_<PointType> moving_tree_cuda(moving_tree_cpu);
 
   icp_cuda.setFixed(fixed_tree_cuda);
   icp_cuda.setMoving(moving_tree_cuda);

@@ -1,9 +1,9 @@
 #include "cuda_common/cuda_common.h"
 #include "kd_tree_cuda_.h"
+#include "kd_tree_predicates_.h"
 
 template<typename KDTreeType_>
-template<typename PredicateType_>
-KDTreeCUDA_<KDTreeType_>::KDTreeCUDA_(const KDTreeCPUType& host_src, const PredicateType_& predicate) {
+KDTreeCUDA_<KDTreeType_>::KDTreeCUDA_(const KDTreeCPUType& host_src) {
   this->_num_nodes=host_src._num_nodes;
   this->_num_points=0;
   this->_points_ptr=0;
@@ -19,7 +19,7 @@ KDTreeCUDA_<KDTreeType_>::KDTreeCUDA_(const KDTreeCPUType& host_src, const Predi
 
   // select the good leaves, and store the indices
   std::vector<size_t> good_leaves_indices;
-  host_src.selectNodeIndices(good_leaves_indices, predicate);
+  host_src.selectNodeIndices(good_leaves_indices, IsLeafPredicate_<KDNode>());
 
   _num_good_leaves=good_leaves_indices.size();
   CUDA_CHECK(cudaMalloc((void**)&_good_leaves_indices_ptr,

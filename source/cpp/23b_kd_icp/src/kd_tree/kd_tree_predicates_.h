@@ -2,13 +2,14 @@
 #include "kd_tree_.h"
 
 template <typename KDNodeType>
-struct IsGoodLeafPredicate {
-  const size_t min_points;
+struct IsGoodLeafPredicate_ {
   using Scalar=typename KDNodeType::Scalar;
-  const Scalar normal_incidence_cos;
+
+  const size_t min_points;
+  const Scalar min_normal_incidence;
 
   __CUDA_EXPORT_INLINE__
-  IsGoodLeafPredicate(size_t mp=10, Scalar ni=0.1f): min_points(mp), normal_incidence_cos(ni){}
+  IsGoodLeafPredicate_(size_t mp=10, Scalar ni=0.1f): min_points(mp), min_normal_incidence(ni){}
 
   __CUDA_EXPORT_INLINE__
   bool operator()(const KDNodeType& n) const {
@@ -18,7 +19,7 @@ struct IsGoodLeafPredicate {
     if (! n.hasNormal())
       return false;
     Scalar normal_incidence = n._mean.dot(n._direction);
-    if (fabs(normal_incidence) <= normal_incidence_cos) {
+    if (fabs(normal_incidence) <= min_normal_incidence) {
       return false;
     }
     return true;
@@ -26,7 +27,7 @@ struct IsGoodLeafPredicate {
 };
 
 template <typename KDNodeType>
-struct IsLeafPredicate {
+struct IsLeafPredicate_ {
   __CUDA_EXPORT_INLINE__
   bool operator()(const KDNodeType& n) const {
     return n.isLeaf();

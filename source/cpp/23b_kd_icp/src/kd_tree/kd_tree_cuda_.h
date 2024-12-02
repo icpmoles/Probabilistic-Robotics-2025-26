@@ -20,9 +20,7 @@ struct KDTreeCUDA_: public KDTree_<PointType_> {
   size_t* _good_leaves_indices_ptr=0;
   size_t  _num_good_leaves=0;
 
-  // ctor from a CPU tree
-  template<typename PredicateType_>
-  KDTreeCUDA_(const KDTreeCPUType& host_src, const PredicateType_& predicate);  
+  KDTreeCUDA_(const KDTreeCPUType& host_src);  
 
   // copy ctor GPU->GPU
   KDTreeCUDA_(const KDTreeCUDAType& device_src);

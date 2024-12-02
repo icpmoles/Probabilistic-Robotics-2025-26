@@ -19,16 +19,16 @@ int main(int argc, char** argv) {
   // kd_tree parameters for the good leaf predicate abd policy
   int min_points_in_leaf=4;
   int max_points_in_leaf=8;
-  int min_normal_incidence=0.1;
+  float min_normal_incidence=0.1;
 
   // instantiate predicates and policies
-  IsLeafPredicate<KDNodeType> isLeaf;
-  IsGoodLeafPredicate<KDNodeType> isGoodLeaf(min_points_in_leaf, min_normal_incidence);
+  IsLeafPredicate_<KDNodeType> isLeaf;
+  IsGoodLeafPredicate_<KDNodeType> isGoodLeaf(min_points_in_leaf, min_normal_incidence);
 
   FlatLeafPolicy_<KDNodeType> flat_policy;
   flat_policy.min_points=min_points_in_leaf;
   flat_policy.max_points=max_points_in_leaf;
-  flat_policy.normal_incidence_cos=min_normal_incidence;
+  flat_policy.min_normal_incidence=min_normal_incidence;
   
   cerr << "generate samples (fixed)" << endl;
   double t_start=getTime();
@@ -94,8 +94,8 @@ int main(int argc, char** argv) {
   // instantiate icp;
   cerr << "build_trees[CUDA] (fixed, moving)" << endl;
   t_start=getTime();
-  KDTreeCUDA_<PointType> fixed_tree_cuda(fixed_tree_cpu, isGoodLeaf);
-  KDTreeCUDA_<PointType> moving_tree_cuda(moving_tree_cpu, isGoodLeaf);
+  KDTreeCUDA_<PointType> fixed_tree_cuda(fixed_tree_cpu);
+  KDTreeCUDA_<PointType> moving_tree_cuda(moving_tree_cpu);
   cerr << "Time[ms]: " << getTime()-t_start << endl << endl;
 
   KDTreeCUDAType& fixed_tree(fixed_tree_cuda);

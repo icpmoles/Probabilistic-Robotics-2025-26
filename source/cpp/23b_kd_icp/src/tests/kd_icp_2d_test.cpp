@@ -14,18 +14,21 @@ int main(int argc, char** argv) {
     cerr << "usage: " << argv[0] << " -gnu | gnuplot" << endl;
     cerr << "or nothing if you want to see it Scalaring" << endl;
   }
-  size_t n_lines=10;
+  size_t n_lines=20;
   Scalar resolution=0.05;
   Scalar range=20.f;
-  int min_points_in_leaf=5;
-  int min_normal_incidence=0.1;
+  int min_points_in_leaf=4;
+  int max_points_in_leaf=8;
+  float min_normal_incidence=0.1;
 
   PointsVectorType fixed_container;
 
-  IsLeafPredicate<KDNodeType> isLeaf;
-  IsGoodLeafPredicate<KDNodeType> isGoodLeaf(min_points_in_leaf, min_normal_incidence);
+  IsLeafPredicate_<KDNodeType> isLeaf;
+  IsGoodLeafPredicate_<KDNodeType> isGoodLeaf(min_points_in_leaf, min_normal_incidence);
   FlatLeafPolicy_<KDNodeType> flat_policy;
-  
+  flat_policy.min_points=min_points_in_leaf;
+  flat_policy.max_points=max_points_in_leaf;
+  flat_policy.min_normal_incidence=min_normal_incidence;
   // instantiate icp;
   ICPCUDAType icp_cuda;
   ICPCPUType  icp_cpu;
@@ -79,8 +82,8 @@ int main(int argc, char** argv) {
   cerr << "num_leaves: " << moving_tree_cpu.countNodes(isLeaf) << endl;
   cerr << "good_leaves: " << moving_tree_cpu.countNodes(isGoodLeaf)<< endl;
 
-  KDTreeCUDA_<PointType> fixed_tree_cuda(fixed_tree_cpu, isGoodLeaf);
-  KDTreeCUDA_<PointType> moving_tree_cuda(moving_tree_cpu, isGoodLeaf);
+  KDTreeCUDA_<PointType> fixed_tree_cuda(fixed_tree_cpu);
+  KDTreeCUDA_<PointType> moving_tree_cuda(moving_tree_cpu);
 
   icp_cuda.setFixed(fixed_tree_cuda);
   icp_cuda.setMoving(moving_tree_cuda);

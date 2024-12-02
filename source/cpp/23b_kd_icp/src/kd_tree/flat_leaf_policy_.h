@@ -18,7 +18,7 @@ struct FlatLeafPolicy_{
   
   Scalar min_points=5; // if less than these bad leaf
   Scalar max_points=10; // if more than these is a node
-  Scalar normal_incidence_cos=0.1; //if incidence below this treshold the normal is not well defined (bad leaf)
+  Scalar min_normal_incidence=0.1; //if incidence below this treshold the normal is not well defined (bad leaf)
   Scalar eigenvalue_threshold=1e-3; //if the max eigenval of covariance below this, bad leaf
   Scalar normal_eigenratio=1e-2; // if lambda_min/lambda_max above this the covariance is not flat enough. If size()>min_points it becomes a node
   
@@ -38,7 +38,7 @@ struct FlatLeafPolicy_{
     const Scalar eigenratio=lambda_min/lambda_max;
     if (eigenratio>normal_eigenratio)
       return IsNode;
-    if (fabs(n._mean.dot(eigenvectors.col(0))<normal_incidence_cos))
+    if (fabs(n._mean.dot(eigenvectors.col(0))<min_normal_incidence))
       return IsBadLeaf;
     return IsGoodLeaf;
   }

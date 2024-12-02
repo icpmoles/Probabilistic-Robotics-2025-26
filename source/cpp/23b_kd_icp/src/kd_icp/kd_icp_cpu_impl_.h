@@ -9,7 +9,7 @@ using namespace std;
 template <typename TraitsType_>
 void KD_ICP_CPU_<TraitsType_>::setMoving(const KDTreeType& moving) {
   this->moving_tree=&moving;
-  this->moving_tree->selectNodes(moving_leaves_storage, IsLeafPredicate<KDNodeType>());
+  this->moving_tree->selectNodes(moving_leaves_storage, IsLeafPredicate_<KDNodeType>());
   this->moving_leaves=&moving_leaves_storage[0];
   this->num_moving_leaves=moving_leaves_storage.size();
 }
