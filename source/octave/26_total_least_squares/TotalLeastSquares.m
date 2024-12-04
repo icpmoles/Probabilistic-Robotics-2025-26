@@ -125,7 +125,7 @@ XL_guess+=dXl;
 ############################## CALL SOLVER  ################################## 
 
 # uncomment the following to suppress pose-landmark measurements
-#Zl=zeros(3,0);
+Zl=zeros(3,0);
 
 # uncomment the following to suppress pose-landmark-projection measurements
 #num_landmarks=0;
