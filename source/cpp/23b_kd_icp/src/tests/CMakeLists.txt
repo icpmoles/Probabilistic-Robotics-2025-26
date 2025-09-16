@@ -18,3 +18,5 @@ target_link_libraries(kd_icp_3d_cpu_test kd_icp_3d_library kd_tree_library)
 
 
 
+add_executable(kd_icp_so3_test kd_icp_so3_test.cpp get_time.cpp typedefs_3d.cpp)
+target_link_libraries(kd_icp_so3_test kd_icp_3d_library kd_tree_library)
