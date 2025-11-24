@@ -1,5 +1,5 @@
 #generate a bunch of sample points
-
+pkg load statistics
 source "./icp_3D_nomanifold.m"
 source "./icp_3D_manifold.m"
 
