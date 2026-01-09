@@ -70,23 +70,23 @@ function [mu, sigma, id_to_state_map, state_to_id_map] = correction(mu, sigma, o
     if(n != -1) 
 
       #add landmark measurement
-      z_t = [z_t; measurement.x_pose];
-      z_t = [z_t; measurement.y_pose];
-	
+      current_z=[measurement.x_pose; measurement.y_pose];
+      z_t = [z_t; current_z];
+      	
       #compute the index (vector coordinate) in the state vector corresponding to the pose of the landmark;	
       id_state = 4+2*(n-1);
 
       #fetch the position of the landmark in the state (its x and y coordinate)
       landmark_position = mu(id_state:id_state+1,:);
 
+      
       #where I predict i will see that landmark 
-      delta_t            = #TODO: relative landmark position
-      measure_prediction = #TODO: landmark position in robot
+      delta_t            = landmark_position - mu_t;
+      measure_prediction = R_t* delta_t';
 
       #add landmark measurement prediction
-      h_t = [h_t; measure_prediction(1)];
-      h_t = [h_t; measure_prediction(2)];
-
+      h_t = [h_t; measure_prediction];
+      
       #jacobian piece w.r.t. robot: dh/dx(R,t)
       C_m          = zeros( #TODO: set dimensions
       C_m(1:2,1:2) = #TODO: translation derivative dh(R,t)/dt

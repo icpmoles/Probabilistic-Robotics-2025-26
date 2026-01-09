@@ -21,7 +21,7 @@ noise_sigma=1
 
 
 iterations=100;
-damping=100; # damping factor
+damping=0; # damping factor
 
 chi_stats=zeros(2,iterations);
 inliers_stats=zeros(2,iterations);

@@ -20,7 +20,7 @@ int main(int argc, char**argv) {
   for (int i=0; i<iterations; ++i) {
     cout <<"\r" << i <<"/" <<iterations << " ";
     std::fill(dmap.storage().begin(), dmap.storage().end(), DMapCell());
-    dmap.compute(obstacles, 10);
+    dmap.compute(obstacles, 640*640);
   }
 
   auto out=dmap.toDistances();

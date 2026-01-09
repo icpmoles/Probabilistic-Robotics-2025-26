@@ -26,6 +26,7 @@ function [mu, sigma, id_to_state_map, state_to_id_map] = addNewLandmarks(mu, sig
   c        = cos(mu_theta);
   s        = sin(mu_theta);
   R        = [c -s; s c];
+  R_prime        = [-s -c; c -s];
 
   #landmarks
   M = length(measurements.observation); #number of measured landmarks
@@ -64,6 +65,11 @@ function [mu, sigma, id_to_state_map, state_to_id_map] = addNewLandmarks(mu, sig
       initial_landmark_noise = 2;
       sigma_landmark         = eye(2)*initial_landmark_noise;
 
+      J=[eye(2), R_prime* landmark_position_in_robot, R];
+      Sigmona = zeros(5,5);
+      Sigmona(1:3, 1:3)=sigma(1:3, 1:3);
+      Sigmona(4:5,4:5)=eye(2)*0.1;
+      
       #adding the landmark covariance to the full covariance
       sigma(id_state,:)   = 0;
       sigma(id_state+1,:) = 0;
@@ -71,7 +77,7 @@ function [mu, sigma, id_to_state_map, state_to_id_map] = addNewLandmarks(mu, sig
       sigma(:,id_state+1) = 0;
 
       #set the covariance block
-      sigma(id_state:id_state+1, id_state:id_state+1) = sigma_landmark;
+      sigma(id_state:id_state+1, id_state:id_state+1) = J * Sigmona *J';
 
       printf("observed new landmark with identifier: %i \n", measurement.id);
       fflush(stdout);

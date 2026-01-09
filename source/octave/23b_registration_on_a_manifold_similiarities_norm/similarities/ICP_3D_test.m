@@ -25,7 +25,7 @@ noise_sigma=1;
 # Z(1:3,:) += normrnd(0, noise_sigma, 3, n_points);
 
 iterations=100;
-damping=0.6; # damping factor
+damping=0; # damping factor
 
 chi_stats=zeros(1,iterations);
 inliers_stats=zeros(1,iterations);

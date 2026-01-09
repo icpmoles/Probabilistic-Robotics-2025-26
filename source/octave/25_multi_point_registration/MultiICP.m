@@ -35,7 +35,7 @@ num_measurements=num_poses*num_landmarks;
 Z=zeros(landmark_dim,num_measurements);
 associations=zeros(2,num_measurements);
 
-noise = 0.05;
+noise = 0.0;
 measurement_num=1;
 for (pose_num=1:num_poses)
     Xr=XR_true(:,:,pose_num);

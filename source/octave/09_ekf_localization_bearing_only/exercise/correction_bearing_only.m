@@ -31,6 +31,7 @@ function [mu, sigma] = correction_bearing_only(mu, sigma, landmarks, observation
   mu_x = mu(1);
   mu_y = mu(2);
   mu_theta = mu(3);
+  t=[mu_x; mu_y];
   c=cos(mu_theta);
   s=sin(mu_theta);
   R = [c -s; s c]; # rotation matrix
@@ -44,9 +45,9 @@ function [mu, sigma] = correction_bearing_only(mu, sigma, landmarks, observation
   # the "total" jacobian, consisting of all jacobians of predictions stacked
   
   # octave allows to "Add" rows to a matrix, thus we dynamically resize them
-  z_t = zeros(0, 1);
-  h_t = zeros(0, 1);
-  C_t = zeros(0, 1);
+  z_t = zeros(num_landmarks_seen, 1);
+  h_t = zeros(num_landmarks_seen, 1);
+  C_t = zeros(num_landmarks_seen, state_dim);
 
   for i=1:num_landmarks_seen
     %retrieve info about the observed landmark
@@ -59,15 +60,16 @@ function [mu, sigma] = correction_bearing_only(mu, sigma, landmarks, observation
     ly = current_land.y_pose;
 
     %where I should see that landmark
-    % t= %TODO;
-    % bearing_prediction = %TODO;
+    p_hat = Rt*(current_land-t);
+    
+    bearing_prediction = atan2(p_hat(2),p_hat(1));
 
-    h_t = [h_t; bearing_prediction]; % stack bearing prediction into obs vec
+    h_t(i,1) = bearing_prediction; % stack bearing prediction into obs vec
 
     %compute its Jacobian
-    %C = [%TODO ];
+    C = [%TODO ];
 
-    C_t = [C_t; C];
+    C_t(i,:)= C;
 
   endfor
 

@@ -57,13 +57,13 @@ function [mu, sigma] = prediction(mu, sigma, control_input)
 
 
   #control noise u
-  sigma_u = 0.1;     #constant part
+  noise_u = 0.1;     #constant part
   sigma_T = u_x;     #translational velocity dependent part
   sigma_R = u_theta; #rotational velocity dependent part
 
   #compose control noise covariance sigma_u
-  sigma_u = [sigma_u^2+sigma_T^2, 0;
-             0                  , sigma_u^2+sigma_R^2];
+  sigma_u = [noise_u^2+sigma_T^2, 0;
+             0                  , noise_u^2+sigma_R^2];
 
   #predict sigma
   sigma = A*sigma*A' + B*sigma_u*B';

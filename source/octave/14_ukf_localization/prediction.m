@@ -43,8 +43,11 @@ function [sigmaP, weightsM, weightsC] = prediction(mu, sigma, transition)
 	[sigmaP_xu, weightsM, weightsC] = compute_sigma_points(mu_xu, sigma_xu);
 	%the returned sigmaP matrix is composed by (2n+1) sigma point, one
 	% for each column
+
+        %BIFOR
+        %sigmaP = zeros(size(mu), 0);
 	
-	sigmaP = zeros(size(mu), 0);
+        sigmaP = zeros(size(mu,2), 0);
 	%apply transition to every sigma point
 	for i=1:size(sigmaP_xu,2)
 		curr_sigma_mu = sigmaP_xu(1:3,i);

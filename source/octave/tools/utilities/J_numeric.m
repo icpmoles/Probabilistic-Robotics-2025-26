@@ -10,6 +10,7 @@
 # the first column is the derivative w.r.t. x (index 1)
 # the second column is the derivative w.r.t. z (index 3)
 
+
 function J = J_numeric(f,x,order)
   dx=1e-6;
   if (size(order)==0)
@@ -17,7 +18,7 @@ function J = J_numeric(f,x,order)
   endif;
   diff_size=size(order, 2);
   y=f(x);
-  y_size=size(y);
+  y_size=size(y,1);
   J=zeros(y_size, diff_size);
   pert=x;
   pert*=0;
